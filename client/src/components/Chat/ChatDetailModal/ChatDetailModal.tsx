@@ -4,7 +4,7 @@ import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { getGroupMembers, socket } from "../../../actions";
 import { format } from "date-fns";
 import type { ComponentProps, RefObject } from "react";
-import type { Contact, UserContacts, UserGroups } from "../../../utils";
+import type { Friend, UserFriends, UserGroups } from "../../../utils";
 import type { Status } from "@packages/utils";
 
 type GroupDetailsProps = {
@@ -22,13 +22,11 @@ const GroupDetails = ({chat}: GroupDetailsProps) => {
   })
 
   useEffect(() => {
-    members.forEach((member, i) => {
-      const user = member.user;
-
+    members.forEach(({user}, i) => {
       socket.on(`status:${user.name}`, (status: Status) => {
         return queryClient.setQueryData(
           ["user", "friends"], 
-          (prevFriends: {user: Contact, status: Status}[]) => {
+          (prevFriends: {friend: Friend, status: Status}[]) => {
             const updatedFriend = {...prevFriends[i]};
 
             updatedFriend.status = status;
@@ -51,10 +49,10 @@ const GroupDetails = ({chat}: GroupDetailsProps) => {
       {group.name}
       <sub className="created-date ml-1">{format(group.createdAt, "P")}</sub>
     </h2>
-    <h3 className="mt-3">
+    <h3 className="mt-5">
       {group.description}
     </h3>
-    <fieldset className="mt-6 flex flex-col border border-dark-400 rounded-2xl p-3 gap-2 self-center">
+    <fieldset className="mt-8 flex flex-col border border-dark-400 rounded-2xl p-3 gap-2 self-center">
       <h3 className="self-start">Members:</h3>
       <ul className="flex-1 bg-dark-900 rounded-2xl">
         {members.map(member => <li key={member.user.name} className="flex justify-start border border-dark-300 rounded-2xl p-2 px-4">
@@ -79,19 +77,19 @@ const GroupDetails = ({chat}: GroupDetailsProps) => {
 
 type Props = {
   ref: RefObject<HTMLDialogElement | null>
-  chat: UserGroups[number] | UserContacts[number]
+  chat: UserGroups[number] | UserFriends[number]
 } & Omit<ComponentProps<"dialog">, "className" | "ref">
 
 const ChatDetailModal = ({chat, ...props}: Props) => {
   const isUserSelected = "friendUser" in chat;
 
-  const kind = "friendUser" in chat ? "user" : "group";
+  const kind = "friendUser" in chat ? "friend" : "group";
 
   const modal = props.ref;
 
   return (
-    <dialog {...props} className="modal w-[50%] open:flex flex-col">
-      {kind === "user" && 
+    <dialog {...props} className="modal open:flex flex-col">
+      {kind === "friend" && 
         <>
           <p>{isUserSelected && chat.friendUser.profile_name}</p>
           <p>{isUserSelected && chat.friendUser.name}</p>
@@ -100,7 +98,7 @@ const ChatDetailModal = ({chat, ...props}: Props) => {
       {kind == "group" && <GroupDetails chat={chat as any}/>}
       <button 
         onClick={() => modal.current!.close()}
-        className="hover:bg-dark-300 active:bg-dark-400"
+        className="button hover:bg-dark-300 active:bg-dark-400 self-center mt-5"
       >
         Back
       </button>

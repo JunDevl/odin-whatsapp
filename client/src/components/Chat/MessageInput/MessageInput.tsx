@@ -2,7 +2,7 @@ import "./messageinput.css"
 
 import { useRef, useState, type InputEvent, type KeyboardEvent, type SubmitEvent } from "react";
 import { cn } from "../../../utils";
-import type { MessageResponse, UserContacts, UserGroups } from "../../../utils";
+import type { MessageResponse, UserFriends, UserGroups } from "../../../utils";
 import { createMessage } from "../../../actions";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { EntityKind } from "@packages/utils";
@@ -11,7 +11,7 @@ import type { File as IFile } from "@types";
 
 type Props = {
   kind: EntityKind
-  chat: UserGroups[number] | UserContacts[number]
+  chat: UserGroups[number] | UserFriends[number]
 };
 
 const MessageInput = ({ kind, chat }: Props) => {
@@ -31,8 +31,8 @@ const MessageInput = ({ kind, chat }: Props) => {
     onSuccess: (data, params, result, context) => {
       return queryClient.setQueryData(
         [`${kind}_chats`, isSelectedUser ? chat.friendUser.name : chat!.group.id],
-        (prevMessages: {contact: string, messages: { message: MessageResponse }[] }) => ({
-          contact: prevMessages.contact,
+        (prevMessages: {friend: string, messages: { message: MessageResponse }[] }) => ({
+          friend: prevMessages.friend,
           messages: [...prevMessages.messages, data]
         })
       )

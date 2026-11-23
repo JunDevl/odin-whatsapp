@@ -1,7 +1,7 @@
 import "./chatitem.css";
 
 import type { EntityKind } from "@packages/utils";
-import { cn, type UserContacts, type UserGroups } from "../../../utils";
+import { cn, type UserFriends, type UserGroups } from "../../../utils";
 import { useRef, useState, type ComponentProps } from "react";
 import { ContextMenu, MenuItem } from "../../ContextMenu/ContextMenu";
 
@@ -9,13 +9,13 @@ type Props = {
   kind: EntityKind
   index: number
   selected: boolean
-  chat: UserContacts[number] | UserGroups[number]
+  chat: UserFriends[number] | UserGroups[number]
 } & ComponentProps<"li">
 
 const ChatItem = ({kind, index, selected, chat, className, ...props}: Props) => {
   const id = "friendUser" in chat ? chat.friendUser.name : chat.group.id;
 
-  const isContacts = kind === "user";
+  const isFriends = kind === "friend";
   const [hovering, setHovering] = useState(false);
   const [menuActive, setMenuActive] = useState(false);
 
@@ -30,7 +30,7 @@ const ChatItem = ({kind, index, selected, chat, className, ...props}: Props) => 
       onMouseEnter={() => setHovering(true)}
       onMouseLeave={() => setHovering(false)}
     >
-      {isContacts && 
+      {isFriends && 
         <span 
           className={cn(
             `block size-2 rounded-full`, 

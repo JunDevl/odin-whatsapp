@@ -6,12 +6,12 @@ import { getAttachedMessageFile, getTargetMessages } from "../controllers/messag
 
 const messagesRouter = Router();
 const groupsRouter = Router();
-const usersRouter = Router();
+const friendsRouter = Router();
 
-messagesRouter.use("/user", usersRouter);
+messagesRouter.use("/friend", friendsRouter);
 messagesRouter.use("/group", groupsRouter);
 
-usersRouter.route("/:userName")
+friendsRouter.route("/:friendName")
   .get(JWTProtectedRoute, getTargetMessages);
 
 groupsRouter.route("/:groupId")

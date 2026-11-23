@@ -4,18 +4,18 @@ import Message from "./Message/Message";
 import MessageInput from "./MessageInput/MessageInput";
 import { cn } from "../../utils";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { getLoggedUser, getMessagesFromChat } from "../../actions";
 import { ErrorBoundary } from "react-error-boundary";
 import ChatDetailModal  from "./ChatDetailModal/ChatDetailModal";
 import UnselectedChat from "../UnselectedChat/UnselectedChat";
-import type { MessageResponse, UserContacts, UserGroups } from "../../utils";
-import type { EntityKind } from "@packages/utils";
+import type { Friend, GroupResponse, MessageResponse, UserFriends, UserGroups } from "../../utils";
+import type { EntityKind, Status } from "@packages/utils";
+import { deleteMesssages } from "../../actions";
 
-
-type Props<T extends EntityKind> = T extends "user" ? {
+type Props<T extends EntityKind> = T extends "friend" ? {
   kind: T
-  selectedChat?: UserContacts[number] | null
+  selectedChat?: UserFriends[number] | null
 } : {
   kind: T
   selectedChat?: UserGroups[number] | null
@@ -25,7 +25,7 @@ const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
   if (!selectedChat) return <UnselectedChat kind={kind}/>
 
   const {data: user} = useSuspenseQuery({
-    queryKey: ["user"],
+    queryKey: ["friend"],
     queryFn: () => getLoggedUser()
   })
   
@@ -37,13 +37,56 @@ const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
     staleTime: Infinity
   })
 
+  const queryClient = useQueryClient();
+
   const messages = chatMessages.messages;
   const details = useRef<HTMLDialogElement>(null);
   const messagesList = useRef<HTMLDivElement>(null);
+  const messagesTools = useRef<HTMLDialogElement>(null);
 
   const [selectedMessagesIndex, setSelectedMessagesIndex] = useState<Set<number>>(new Set());
   const selectedMessages = new Map<number, MessageResponse>();
   let selectedMessagesHasThirdParty = false;
+
+  const handleMessageDeleteBulk = async () => {
+    const messagesIds = Array.from(selectedMessagesIndex).map(i => messages[i].message.id);
+
+    const deletedMessages = await deleteMesssages(messagesIds, "friendUser" in selectedChat ? {name: selectedChat.friendUser.name} : {id: selectedChat.group.id});
+
+    queryClient.setQueryData(
+      [`${kind}_chats`, "friendUser" in selectedChat ? selectedChat.friendUser.name : selectedChat.group.id],
+      (prevMessages: {friend: string, messages: { message: MessageResponse }[] }) => {
+        const {friend, messages} = prevMessages;
+
+        deletedMessages.forEach((deletedMessage, i) => messages[i] = { message: deletedMessage })
+
+        return {friend, messages};
+      }
+    )
+  }
+
+  const handleSingleMessageDelete = async (
+      message: MessageResponse, 
+      messageIndex: number,
+      chat: { friendUser: Friend; status: Status; } | { group: GroupResponse; }
+    ) => {
+    const isUserSelected = "friendUser" in chat;
+
+    const deletedMessages = await deleteMesssages([message.id], "friendUser" in chat ? {name: chat.friendUser.name} : {id: chat.group.id});
+
+    const deletedSingleMessage = deletedMessages[0]!;
+
+    queryClient.setQueryData(
+      [`${kind}_chats`, isUserSelected ? chat.friendUser.name : chat.group.id],
+      (prevMessages: {friend: string, messages: { message: MessageResponse }[] }) => {
+        const {friend, messages} = prevMessages;
+
+        messages[messageIndex] = { message: deletedSingleMessage };
+
+        return {friend, messages};
+      }
+    )
+  }
 
   Array.from(selectedMessagesIndex).map(i => {
     const {message} = messages[i];
@@ -58,10 +101,10 @@ const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
     list.scrollTop = list.scrollHeight;
 
     ["keyup","keydown"].forEach(event => {
-    window.addEventListener(event, (e: any) => {
-      document.onselectstart = () => !(e.key == "Shift" && e.shiftKey);
+      window.addEventListener(event, (e: any) => {
+        document.onselectstart = () => !(e.key == "Shift" && e.shiftKey);
+      });
     });
-});
 
   }, [])
 
@@ -120,6 +163,7 @@ const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
                   chat={selectedChat} 
                   index={i} 
                   key={i}
+                  onMessageDelete={() => handleSingleMessageDelete(message, i, selectedChat)}
                   onSelect={s => setSelectedMessagesIndex(sm => {
                     const newSelected = new Set(sm);
 
@@ -137,23 +181,32 @@ const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
         id="messages-tool" 
         open={!!selectedMessagesIndex.size}
         className="bottom-4 rounded-4xl p-1 bg-dark-600"
+        ref={messagesTools}
       >
-        <div className="relative z-1 flex justify-between gap-1 [&>button]:rounded-full [&>button]:aspect-square [&>button:not(.close-tools)]:hover:bg-dark-400 [&>button>svg]:size-6">
+        <div className="relative z-1 flex justify-between gap-1 [&>button]:rounded-full [&>button]:aspect-square [&>button:not(.close-tools):not(.delete)]:hover:bg-dark-400 [&>button>svg]:size-6">
           {!selectedMessagesHasThirdParty && 
             <>
-              <button title="Delete message(s)">
+              <button title="Delete message(s)" className="delete hover:bg-semantic-error-200" onClick={handleMessageDeleteBulk}>
                 <svg xmlns="http://www.w3.org/2000/svg">
                   <use href="/icons.svg#delete-trash-can"/>
                 </svg>
               </button>
-              {selectedMessages.size === 1 && 
+              {(selectedMessagesIndex.size === 1 || (selectedMessagesIndex.size === 0 && (messagesTools.current && messagesTools.current.hasAttribute("open")))) && 
                 <>
-                  <button title="Edit message">
+                  <button title="Edit message" onClick={() => {
+                    const modal = document.querySelector(`dialog#edit-message-${Array.from(selectedMessagesIndex)[0]}`) as HTMLDialogElement;
+
+                    modal.showModal();
+                  }}>
                     <svg xmlns="http://www.w3.org/2000/svg">
                       <use href="/icons.svg#edit-pencil"/>
                     </svg>
                   </button>
-                  <button title="Message info">
+                  <button title="Message info" onClick={() => {
+                    const modal = document.querySelector(`dialog#detail-message-${Array.from(selectedMessagesIndex)[0]}`) as HTMLDialogElement;
+
+                    modal.showModal();
+                  }}>
                     <svg xmlns="http://www.w3.org/2000/svg">
                       <use href="/icons.svg#info"/>
                     </svg>

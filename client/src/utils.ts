@@ -13,22 +13,22 @@ export type MessageResponse = Omit<Message, "sentAt" | "editedAt" | "deletedAt" 
   attachedFile: Omit<IFile, "messageId"> | null
 }
 
-export type Contact = Omit<User, "id" | "email" | "password_hash">;
+export type Friend = Omit<User, "id" | "email" | "password_hash">;
 
 export type GroupResponse = Omit<Group, "createdAt"> & {createdAt: string};
 
-export type UserContacts = {friendUser: Contact; status: Status}[];
+export type UserFriends = {friendUser: Friend; status: Status}[];
 
 export type UserGroups = {group: GroupResponse}[];
 
 export type GroupMemberResponse = Omit<MemberOfGroup, "userId" | "joinedAt"> & {
-  user: Contact,
+  user: Friend,
   status: Status,
   joinedAt: string
 }
 
-export type ChatType<T> = T extends Contact ? {
-  chat: Contact,
+export type ChatType<T> = T extends Friend ? {
+  chat: Friend,
   status: "online" | "offline"
   lastMessage: MessageResponse
 } : {
@@ -50,7 +50,7 @@ import { createContext } from "react";
 export type SelectedChatID = {
   id: string // If it's a group
 } | {
-  name: string // If it's a contact
+  name: string // If it's a friend
 }
 
 export const SelectedChatContext = createContext<{
@@ -61,7 +61,7 @@ export const SelectedChatContext = createContext<{
   setSelectedChatID: () => {}
 });
 
-export const ContactsContext = createContext<UserContacts | null>(null);
+export const FriendsContext = createContext<UserFriends | null>(null);
 
 export const GroupsContext = createContext<UserGroups | null>(null);
 

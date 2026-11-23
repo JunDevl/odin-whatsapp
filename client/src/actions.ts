@@ -1,5 +1,5 @@
 import { io } from "socket.io-client";
-import type { GroupMemberResponse, MessageResponse, LoggedUserResponse, UserContacts, UserGroups, GroupResponse } from "./utils";
+import type { GroupMemberResponse, MessageResponse, LoggedUserResponse, UserFriends, UserGroups, GroupResponse } from "./utils";
 import type { EntityKind } from "@packages/utils";
 
 export const socket = io(`${import.meta.env["PROD"] ? "wss" : "ws"}://${import.meta.env["VITE_SERVER_PATH"]}`, {
@@ -96,22 +96,22 @@ export const getLoggedUser = async () => {
   return user;
 }
 
-export const getUserContacts = async () => {
-  const fetchedContacts = await fetch(`${ORIGIN_API_URL}/users/friends`, {
+export const getUserFriends = async () => {
+  const fetchedFriends = await fetch(`${ORIGIN_API_URL}/users/friends`, {
     credentials: "include"
   });
 
-  if (!fetchedContacts.ok) throw new Error(await fetchedContacts.text());
+  if (!fetchedFriends.ok) throw new Error(await fetchedFriends.text());
 
-  const contacts: UserContacts = await fetchedContacts.json();
+  const friends: UserFriends = await fetchedFriends.json();
 
-  return contacts;
+  return friends;
 }
 
-export const addContact = async (name: string) => {
+export const addFriend = async (name: string) => {
   const data = { name };
 
-  const addedContact = await fetch(`${ORIGIN_API_URL}/users/friends`, {
+  const addedFriend = await fetch(`${ORIGIN_API_URL}/users/friends`, {
     method: "POST",
     credentials: "include",
     headers: {
@@ -120,22 +120,22 @@ export const addContact = async (name: string) => {
     body: JSON.stringify(data)
   })
 
-  if (!addedContact.ok) throw new Error(await addedContact.text());
+  if (!addedFriend.ok) throw new Error(await addedFriend.text());
 
-  const added = await addedContact.text();
+  const added = await addedFriend.text();
 
   return added;
 }
 
-export const removeContact = async (name: string) => {
-  const removedContact = await fetch(`${ORIGIN_API_URL}/users/friends/${name}`, {
+export const removeFriend = async (name: string) => {
+  const removedFriend = await fetch(`${ORIGIN_API_URL}/users/friends/${name}`, {
     method: "DELETE",
     credentials: "include"
   })
 
-  if (!removedContact.ok) throw new Error(await removedContact.text());
+  if (!removedFriend.ok) throw new Error(await removedFriend.text());
 
-  const removed = await removedContact.text();
+  const removed = await removedFriend.text();
 
   return removed;
 }
@@ -186,7 +186,7 @@ export const getGroupMembers = async (id: string) => {
 
 export const getMessagesFromChat = async (chatKind: EntityKind, chatIdentification: string) => {
   const result = {
-    contact: chatIdentification,
+    chat: chatIdentification,
     messages: [] as { message: MessageResponse }[]
   }
 
@@ -269,7 +269,7 @@ export const leaveGroup = async (id: string) => {
 export const createMessage = async (content: string, chat: {name: string} | {id: string}, attachment: File | null) => {
   const isUser = "name" in chat;
 
-  const kind = isUser ? "user" : "group";
+  const kind = isUser ? "friend" : "group";
 
   const reciever = {
     kind, 
@@ -298,7 +298,7 @@ export const createMessage = async (content: string, chat: {name: string} | {id:
 export const editMessage = async (id: string, content: string, chat: {name: string} | {id: string}) => {
   const isUser = "name" in chat;
 
-  const kind = isUser ? "user" : "group";
+  const kind = isUser ? "friend" : "group";
 
   const reciever = {
     kind, 
@@ -320,7 +320,7 @@ export const editMessage = async (id: string, content: string, chat: {name: stri
 export const deleteMesssages = async (ids: string[], chat: {name: string} | {id: string}) => {
   const isUser = "name" in chat;
 
-  const kind = isUser ? "user" : "group";
+  const kind = isUser ? "friend" : "group";
 
   const reciever = {
     kind, 

@@ -1,6 +1,6 @@
 import "./chatlist.css";
 import { Suspense, useContext, useRef, useState, type InputEvent } from "react";
-import type { UserContacts, UserGroups } from "../../utils";
+import type { UserFriends, UserGroups } from "../../utils";
 import NewChatModal from "../NewChatModal/NewChatModal";
 import { SelectedChatContext } from "../../utils";
 import type { EntityKind } from "@packages/utils";
@@ -9,9 +9,9 @@ import ChatItem from "./ChatItem/ChatItem";
 
 type Props<T extends EntityKind> = {
   kind: T
-} & (T extends "user" ? {
-  chats: UserContacts
-  selectedChat?: UserContacts[number] | null
+} & (T extends "friend" ? {
+  chats: UserFriends
+  selectedChat?: UserFriends[number] | null
 } : {
   chats: UserGroups
   selectedChat?: UserGroups[number] | null
@@ -38,7 +38,7 @@ const ChatList = <T extends EntityKind, >({ kind, chats, selectedChat }: Props<T
     ) return true;
   }) : []
 
-  const isContacts = kind === "user";
+  const isFriends = kind === "friend";
 
   const {setSelectedChatID} = useContext(SelectedChatContext);
 
@@ -62,14 +62,14 @@ const ChatList = <T extends EntityKind, >({ kind, chats, selectedChat }: Props<T
         onClick={() => newChatModal.current!.showModal()} 
         className="new-chat flex h-10 gap-2 justify-center items-center hover:bg-primary-500 active:bg-primary-400 bg-dark-400 m-0.5 rounded-full"
       >
-        {isContacts && 
+        {isFriends && 
          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-6">
           <path d="M3 19C3.69137 16.6928 5.46998 16 9.5 16C13.53 16 15.3086 16.6928 16 19" stroke="currentColor" fill="none" strokeWidth="2" strokeLinecap="round"/>
           <path d="M13 9.5C13 11.433 11.433 13 9.5 13C7.567 13 6 11.433 6 9.5C6 7.567 7.567 6 9.5 6C11.433 6 13 7.567 13 9.5Z" stroke="currentColor" fill="none" strokeWidth="2"/>
           <path d="M15 6H21" stroke="currentColor" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
           <path d="M18 3L18 9" stroke="currentColor" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>}
-        <p>{`${isContacts ? "Add" : "Create"} ${capitalKind}`}</p>
+        <p>{`${isFriends ? "Add" : "Create"} ${capitalKind}`}</p>
       </button>
       <div className="list">
         <div id="search-chat" className="search m-2 bg-dark-500 h-8">
@@ -89,7 +89,7 @@ const ChatList = <T extends EntityKind, >({ kind, chats, selectedChat }: Props<T
                 index={i}
                 key={i}
                 selected={
-                  !!(isUserSelected && isContacts ? 
+                  !!(isUserSelected && isFriends ? 
                   "friendUser" in chat && (selectedChat?.friendUser.name === chat.friendUser.name) :
                   (isGroupSelected && "group" in chat) &&
                   selectedChat?.group.id === chat.group.id)

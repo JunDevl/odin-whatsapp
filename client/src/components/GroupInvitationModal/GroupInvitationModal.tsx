@@ -51,7 +51,7 @@ const GroupInvitationModal = ({className, ...props}: Props) => {
 
                 navigate("/chat/group");
               }}
-              className="bg-primary-500 hover:bg-primary-600 active:bg-primary-400"
+              className="button bg-primary-500 hover:bg-primary-600 active:bg-primary-400"
             >
               Join
             </button>
@@ -60,6 +60,7 @@ const GroupInvitationModal = ({className, ...props}: Props) => {
                 modal.current!.close();
                 navigate("/chat/group");
               }}
+              className="button"
             >
               Cancel
             </button>

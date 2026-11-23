@@ -1,6 +1,6 @@
 import type { RequestHandler } from "express";
 import { body, validationResult, matchedData, type ValidationChain } from "express-validator";
-import { handleError, PromiseError } from "../../lib/utils.ts";
+import { handleError, PromiseError, type EntityKind } from "../../lib/utils.ts";
 import prisma from "../../lib/prisma.ts";
 import type { User } from "../../generated/prisma/client.ts";
 import supabase from "../../lib/supabase.ts";
@@ -11,9 +11,9 @@ const MESSAGE_INCLUDE = {
 };
 
 export const getTargetMessages: RequestHandler = async (req, res, next) => {
-  const identification = String(req.params.userName ?? req.params.groupId);
+  const identification = String(req.params.friendName ?? req.params.groupId);
 
-  const target = req.params.userName ?
+  const target = req.params.friendName ?
     await handleError(prisma.user.findUnique({
       where: { name: identification} ,
       select: { id: true }
@@ -28,7 +28,7 @@ export const getTargetMessages: RequestHandler = async (req, res, next) => {
 
   const user = req.user as User;
 
-  const messages = req.params.userName ?
+  const messages = req.params.friendName ?
     await handleError(prisma.messageToUser.findMany({
       where: {
         OR: [
@@ -136,7 +136,7 @@ export const updateMessage = async (messageId: string, content: string) => {
 }
 
 
-export const createMessage = async (senderId: string, content: string, reciever: { kind: "user" | "group", id: string }, file: {fileName: string, sizeBytes: number} | null) => {
+export const createMessage = async (senderId: string, content: string, reciever: { kind: EntityKind, id: string }, file: {fileName: string, sizeBytes: number} | null) => {
 
   const createdMessage = await handleError(prisma.message.create({ 
     data: { senderId, content, attachedFile: file ? { create: file } : undefined },
@@ -146,7 +146,7 @@ export const createMessage = async (senderId: string, content: string, reciever:
 
   if (createdMessage instanceof PromiseError) throw new Error(createdMessage.error);
 
-  const messageToDestination = reciever.kind === "user" ?
+  const messageToDestination = reciever.kind === "friend" ?
     await handleError(prisma.messageToUser.create({
       data: {
         messageId: createdMessage.id,

@@ -1,6 +1,6 @@
 import "./message.css";
 
-import type { MessageResponse, LoggedUserResponse, UserContacts, UserGroups } from "../../../utils";
+import type { MessageResponse, LoggedUserResponse, UserFriends, UserGroups } from "../../../utils";
 import { cn } from "../../../utils";
 import { format } from "date-fns";
 import { useRef, useState,  } from "react";
@@ -11,17 +11,13 @@ import { ContextMenu, MenuItem } from "../../ContextMenu/ContextMenu";
 type Props = {
   message: MessageResponse
   user: LoggedUserResponse
-  chat: UserGroups[number] | UserContacts[number]
+  chat: UserGroups[number] | UserFriends[number]
   index: number
+  onMessageDelete: () => void
   onSelect?: (selected: boolean) => void
 }
 
-const Message = ({ message, user, chat, index, onSelect }: Props) => {
-  const kind = "friendUser" in chat ? "user" : "group";
-  const isUserSelected = "friendUser" in chat;
-
-  const queryClient = useQueryClient();
-
+const Message = ({ message, user, chat, index, onMessageDelete, onSelect }: Props) => {
   const checkbox = useRef<HTMLInputElement>(null);
 
   const selectArrowIcon = useRef<SVGSVGElement>(null);
@@ -40,23 +36,6 @@ const Message = ({ message, user, chat, index, onSelect }: Props) => {
   const isOwn = user.name === sender.name;
 
   const selectCheckbox = <input type="checkbox" name="select" className="select-message" id={`select-button${index}`} hidden={!(hovering === "row") && !(checkbox.current && checkbox.current.checked)} ref={checkbox}/>;
-
-  const handleDelete = async () => {
-    const deletedMessages = await deleteMesssages([message.id], "friendUser" in chat ? {name: chat.friendUser.name} : {id: chat.group.id});
-
-    const deletedSingleMessage = deletedMessages[0]!;
-
-    queryClient.setQueryData(
-      [`${kind}_chats`, isUserSelected ? chat.friendUser.name : chat.group.id],
-      (prevMessages: {contact: string, messages: { message: MessageResponse }[] }) => {
-        const {contact, messages} = prevMessages;
-
-        messages[index] = { message: deletedSingleMessage };
-
-        return {contact, messages};
-      }
-    )
-  }
 
   const handleFileDownload = async () => {
     if (!attachedFile) return;
@@ -94,13 +73,13 @@ const Message = ({ message, user, chat, index, onSelect }: Props) => {
       }}
       ref={messageElement}
     >
-      <dialog className="modal message-info" ref={messageInfoModal}>
+      <dialog className="modal message-info" ref={messageInfoModal} id={`detail-message-${index}`}>
         <p>{sentAt}</p>
         <p>{editedAt ?? ""}</p>
         <p>{deletedAt ?? ""}</p>
         <button type="reset" onClick={() => {messageInfoModal.current!.close()}}>Quit</button>
       </dialog>
-      <dialog className="modal edit-message" ref={editMessageModal}>
+      <dialog className="modal edit-message" ref={editMessageModal} id={`edit-message-${index}`}>
         <input type="text" name="content" id="content" defaultValue={content} />
         <button type="submit" className="highlight">Edit</button>
         <button type="reset" onClick={() => {editMessageModal.current!.close()}}>Cancel</button>
@@ -145,7 +124,7 @@ const Message = ({ message, user, chat, index, onSelect }: Props) => {
             <MenuItem 
               name="delete" 
               className="hover:bg-semantic-error-200"
-              onClick={handleDelete}
+              onClick={() => onMessageDelete()}
             >
               <svg xmlns="http://www.w3.org/2000/svg">
                 <use href="/icons.svg#delete-trash-can"/>

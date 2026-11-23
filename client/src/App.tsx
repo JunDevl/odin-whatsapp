@@ -1,27 +1,27 @@
 import { Outlet } from "react-router";
 import Menu from "./components/Menu/Menu";
-import { ContactsContext, GroupsContext, SelectedChatContext } from "./utils";
-import type { Contact, GroupMemberResponse, MessageResponse, SelectedChatID } from "./utils"
+import { FriendsContext, GroupsContext, SelectedChatContext } from "./utils";
+import type { Friend, GroupMemberResponse, MessageResponse, SelectedChatID } from "./utils"
 import { useEffect, useState } from "react";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { getUserContacts, getUserGroups, socket } from "./actions";
+import { getUserFriends, getUserGroups, socket } from "./actions";
 import type { Status } from "@packages/utils";
 import { ErrorBoundary } from "react-error-boundary";
 import { queryClient } from "./main";
 
 type RecieverChat = {id: string} | {name: string};
-type UserChatMessages = {messages: { message: MessageResponse }[]} & ({contact: string} | {group: string});
+type UserChatMessages = {messages: { message: MessageResponse }[]} & ({friend: string} | {group: string});
 
 const addMessageToChat = (newMessage: { message: MessageResponse }, reciever: RecieverChat) => {
-  const isRecieverContact = "name" in reciever;
+  const isRecieverFriend = "name" in reciever;
   const {message} = newMessage;
-  const chatQueryKey = `${isRecieverContact ? "user" : "group"}_chats`;
+  const chatQueryKey = `${isRecieverFriend ? "friend" : "group"}_chats`;
 
   return queryClient.setQueryData(
-    [chatQueryKey, isRecieverContact ? message.sender.name : reciever.id],
+    [chatQueryKey, isRecieverFriend ? message.sender.name : reciever.id],
     (prevMessages: UserChatMessages) => {
       const result = {
-        [isRecieverContact ? "contact" : "group"]: "contact" in prevMessages ? message.sender.name : prevMessages.group,
+        [isRecieverFriend ? "friend" : "group"]: "friend" in prevMessages ? message.sender.name : prevMessages.group,
         messages: [...prevMessages.messages, newMessage]
       }
 
@@ -31,12 +31,12 @@ const addMessageToChat = (newMessage: { message: MessageResponse }, reciever: Re
 }
 
 const updateChatMessage = (updatedMessage: { message: MessageResponse }, reciever: RecieverChat) => {
-  const isRecieverContact = "name" in reciever;
+  const isRecieverFriend = "name" in reciever;
   const {message} = updatedMessage;
-  const chatQueryKey = `${isRecieverContact ? "user" : "group"}_chats`;
+  const chatQueryKey = `${isRecieverFriend ? "friend" : "group"}_chats`;
 
   return queryClient.setQueryData(
-    [chatQueryKey, isRecieverContact ? message.sender.name : reciever.id],
+    [chatQueryKey, isRecieverFriend ? message.sender.name : reciever.id],
     (prevMessages: UserChatMessages) => {
       const messageIndex = prevMessages.messages.findIndex(message => message.message.id === message.message.id);
 
@@ -50,11 +50,11 @@ const updateChatMessage = (updatedMessage: { message: MessageResponse }, recieve
 }
 
 const removeChatMessage = (messageID: string, reciever: RecieverChat) => {
-  const isRecieverContact = "name" in reciever;
-  const chatQueryKey = `${isRecieverContact ? "user" : "group"}_chats`;
+  const isRecieverFriend = "name" in reciever;
+  const chatQueryKey = `${isRecieverFriend ? "friend" : "group"}_chats`;
 
   return queryClient.setQueryData(
-    [chatQueryKey, isRecieverContact ? reciever.name : reciever.id],
+    [chatQueryKey, isRecieverFriend ? reciever.name : reciever.id],
     (prevMessages: UserChatMessages) => {
       const messageIndex = prevMessages.messages.findIndex(message => message.message.id === messageID);
 
@@ -109,22 +109,22 @@ const App = () => {
     staleTime: Infinity
   });
 
-  const contacts = useSuspenseQuery({
+  const friends = useSuspenseQuery({
     queryKey: ["user", "friends"],
-    queryFn: () => getUserContacts(),
+    queryFn: () => getUserFriends(),
     staleTime: Infinity
   });
 
   useEffect(() => {
-    if (contacts.error) return;
+    if (friends.error) return;
 
-    const {data} = contacts;
+    const {data} = friends;
 
     data.forEach(({friendUser}, i) => {
       socket.on(`status:${friendUser.name}`, (status: Status) => {
         return queryClient.setQueryData(
           ["user", "friends"], 
-          (prevFriends: {friendUser: Contact, status: Status}[]) => {
+          (prevFriends: {friendUser: Friend, status: Status}[]) => {
             const newFriends = [...prevFriends];
 
             newFriends[i].status = status;
@@ -140,7 +140,7 @@ const App = () => {
     return () => {
       data.forEach(({friendUser}) => socket.off(`status:${friendUser.name}`));
     }
-  }, [contacts])
+  }, [friends])
 
   useEffect(() => {
     if (groups.error) return;
@@ -157,7 +157,7 @@ const App = () => {
     //       (prevMembers: GroupMemberResponse[]) => {
     //         const newMembers = [...prevMembers];
 
-    //         const memberIndex = newMembers.findIndex(member => member.user.name === memberName);
+    //         const memberIndex = newMembers.findIndex(member => member.member.name === memberName);
 
     //         newMembers[memberIndex].status = status;
 
@@ -168,10 +168,10 @@ const App = () => {
 
     //   socket.on(
     //     `group:${group.id}:memberJoined`, 
-    //     (status: Status, newMember: Contact) => queryClient.setQueryData(
+    //     (status: Status, newMember: Friend) => queryClient.setQueryData(
     //       ["group_members", group.id], 
     //       (prevMembers: GroupMemberResponse[]) => [
-    //         ...prevMembers, {status, user: newMember}
+    //         ...prevMembers, {status, member: newMember}
     //       ]
     //     )
     //   )
@@ -189,12 +189,12 @@ const App = () => {
     <SelectedChatContext value={selectedChatState}>
       <Menu/>
       <div className="flex flex-1 gap-2 bg-dark-500 *:rounded-2xl py-1" id="page">
-        <ErrorBoundary fallback={<p>An error ocurred within the contacts and groups context.</p>}>
-          <ContactsContext value={contacts.data}>
+        <ErrorBoundary fallback={<p>An error ocurred within the friends and groups context.</p>}>
+          <FriendsContext value={friends.data}>
             <GroupsContext value={groups.data}>
               <Outlet/>
             </GroupsContext>
-          </ContactsContext>
+          </FriendsContext>
         </ErrorBoundary>
       </div>
     </SelectedChatContext>

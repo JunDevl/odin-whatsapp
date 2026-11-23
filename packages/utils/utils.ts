@@ -20,6 +20,6 @@ export type Prettify<T> = T extends infer O
   ? { [ K in keyof O ]: O[ K ] }
   : never;
 
-export type EntityKind = "group" | "user";
+export type EntityKind = "group" | "friend";
 
 export type Status = "online" | "offline";

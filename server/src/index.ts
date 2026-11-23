@@ -104,7 +104,7 @@ io.engine.on("initial_headers", (headers, request) => {
   } catch (e) {return}
 })
 
-type Reciever = { kind: "user", name: string } | { kind: "group", id: string };
+type Reciever = { kind: "friend", name: string } | { kind: "group", id: string };
 type AckFunction = (arg: {data: any} | {data: null, error: any}) => void;
 
 io.on("connection", socket => {
@@ -125,10 +125,10 @@ io.on("connection", socket => {
 
   socket.on("createMessage", async (content: string, reciever: Reciever, file: {fileName: string, sizeBytes: number} | null, attachment: Buffer | null, ack: AckFunction) => {
     const {kind: recieverKind} = reciever;
-    const recieverIdentification = recieverKind === "user" ? reciever.name : reciever.id;
+    const recieverIdentification = recieverKind === "friend" ? reciever.name : reciever.id;
 
     const recieverExists = await handleError(
-      recieverKind === "user" ?
+      recieverKind === "friend" ?
       
       prisma.user.findUnique({
         where: { name: recieverIdentification },
@@ -177,7 +177,7 @@ io.on("connection", socket => {
 
     const eventEmitPayload = [
       message, 
-      { [recieverKind === "user" ? "name" : "id"]: recieverIdentification }
+      { [recieverKind === "friend" ? "name" : "id"]: recieverIdentification }
     ]
 
     if (recieverKind === "group") {
@@ -195,7 +195,7 @@ io.on("connection", socket => {
 
   socket.on("editMessage", async (id: string, content: string, reciever: Reciever, ack: AckFunction) => {
     const {kind: recieverKind} = reciever;
-    const recieverIdentification = recieverKind === "user" ? reciever.name : reciever.id;
+    const recieverIdentification = recieverKind === "friend" ? reciever.name : reciever.id;
 
     const targetMessage = await handleError(prisma.message.findUnique({
       where: { id },
@@ -225,7 +225,7 @@ io.on("connection", socket => {
 
     const eventEmitPayload = [
       message, 
-      { [recieverKind === "user" ? "name" : "id"]: recieverIdentification }
+      { [recieverKind === "friend" ? "name" : "id"]: recieverIdentification }
     ]
 
     if (recieverKind === "group") {
@@ -243,7 +243,7 @@ io.on("connection", socket => {
 
   socket.on("deleteMessages", async (ids: string[], reciever: Reciever, ack: (...args: any) => void) => {
     const {kind: recieverKind} = reciever;
-    const recieverIdentification = recieverKind === "user" ? reciever.name : reciever.id;
+    const recieverIdentification = recieverKind === "friend" ? reciever.name : reciever.id;
 
     const targetMessages = await handleError(prisma.message.findMany({
       where: { id: { in: ids } }
@@ -270,7 +270,7 @@ io.on("connection", socket => {
 
     const eventEmitPayload = [
       deletedMessages, 
-      { [recieverKind === "user" ? "name" : "id"]: recieverIdentification }
+      { [recieverKind === "friend" ? "name" : "id"]: recieverIdentification }
     ]
 
     if (recieverKind === "group") {
