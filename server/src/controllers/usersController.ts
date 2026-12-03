@@ -96,6 +96,13 @@ export const getUser: RequestHandler = async (req, res) => {
 }
 
 const updateUserValidator: ValidationChain[] = [
+  body("previous_password")
+    .trim()
+    .notEmpty(),
+  body("name")
+    .trim()
+    .not().contains(" ")
+    .optional(),
   body("profile_name")
     .trim()
     .optional(),
@@ -117,7 +124,13 @@ export const updateUser: (RequestHandler | ValidationChain[])[] = [
 
     const data = matchedData(req);
 
-    const updateUser = data;
+    const {password_hash, id} = req.user as User;
+
+    const {previous_password: previousPassword, ...updateUser} = data;
+
+    const validated = await argon2.verify(password_hash, previousPassword);
+
+    if (!validated) return res.sendStatus(401);
 
     if (updateUser.password) {
       const hashedPassword = await argon2.hash(updateUser.password, {
@@ -128,8 +141,6 @@ export const updateUser: (RequestHandler | ValidationChain[])[] = [
 
       updateUser.password_hash = hashedPassword;
     }
-
-    const {id} = req.user as User;
 
     const updatedUser = await prisma.user.update({
       data: updateUser,

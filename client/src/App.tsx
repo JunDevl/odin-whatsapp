@@ -188,7 +188,7 @@ const App = () => {
   return (
     <SelectedChatContext value={selectedChatState}>
       <Menu/>
-      <div className="flex flex-1 gap-2 bg-dark-500 *:rounded-2xl py-1" id="page">
+      <div className="flex flex-1 gap-2 bg-dark-500 *:rounded-2xl py-1 [&>*:not(dialog)]:bg-dark-400" id="page">
         <ErrorBoundary fallback={<p>An error ocurred within the friends and groups context.</p>}>
           <FriendsContext value={friends.data}>
             <GroupsContext value={groups.data}>

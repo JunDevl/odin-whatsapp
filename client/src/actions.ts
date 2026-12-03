@@ -34,6 +34,7 @@ export const editUserData = async (formData: FormData) => {
 
   const userResponse = await fetch(`${ORIGIN_API_URL}/users`, {
     method: "PUT",
+    credentials: "include",
     headers: {
       "Content-Type": "application/json"
     },
@@ -193,7 +194,7 @@ export const getMessagesFromChat = async (chatKind: EntityKind, chatIdentificati
   if (chatIdentification === "") return result;
 
   const messagesResponse = await fetch(
-    `${ORIGIN_API_URL}/messages/${chatKind}/${chatIdentification}`, 
+    `${ORIGIN_API_URL}/messages/${chatKind}s/${chatIdentification}`, 
     { credentials: "include" }
   )
 

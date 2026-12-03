@@ -95,10 +95,6 @@
       rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
   }
 
-  #page>*:not(dialog) {
-    background-color: var(--color-dark-400);
-  }
-
   dialog.modal {
     background-color: var(--color-dark-600);
   }
@@ -110,10 +106,6 @@
   text-align: center;
   display: flex;
   justify-content: center;
-}
-
-#page>*:not(dialog) {
-  background-color: var(--color-dark-400);
 }
 
 #root,
@@ -189,6 +181,8 @@ button {
     outline: 1px solid white;
   }
 }
+
+.input {}
 
 dialog.modal {
   margin: auto;

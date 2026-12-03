@@ -8,8 +8,8 @@ const messagesRouter = Router();
 const groupsRouter = Router();
 const friendsRouter = Router();
 
-messagesRouter.use("/friend", friendsRouter);
-messagesRouter.use("/group", groupsRouter);
+messagesRouter.use("/friends", friendsRouter);
+messagesRouter.use("/groups", groupsRouter);
 
 friendsRouter.route("/:friendName")
   .get(JWTProtectedRoute, getTargetMessages);
