@@ -33,12 +33,12 @@ const addMessageToChat = (newMessage: { message: MessageResponse }, reciever: Re
 }
 
 const updateChatMessage = (updatedMessage: { message: MessageResponse }, reciever: RecieverChat) => {
-  const isRecieverFriend = "name" in reciever;
+  const isRecieverGroup = "id" in reciever;
   const {message} = updatedMessage;
-  const chatQueryKey = `${isRecieverFriend ? "friend" : "group"}_chats`;
+  const chatQueryKey = `${!isRecieverGroup ? "user" : "group"}_chats`;
 
   return queryClient.setQueryData(
-    [chatQueryKey, isRecieverFriend ? message.sender.name : reciever.id],
+    [chatQueryKey, !isRecieverGroup ? message.sender.name : reciever.id],
     (prevMessages: UserChatMessages) => {
       const messageIndex = prevMessages.messages.findIndex(message => message.message.id === message.message.id);
 
@@ -52,11 +52,11 @@ const updateChatMessage = (updatedMessage: { message: MessageResponse }, recieve
 }
 
 const removeChatMessage = (messageID: string, reciever: RecieverChat) => {
-  const isRecieverFriend = "name" in reciever;
-  const chatQueryKey = `${isRecieverFriend ? "friend" : "group"}_chats`;
+  const isRecieverGroup = "id" in reciever;
+  const chatQueryKey = `${!isRecieverGroup ? "user" : "group"}_chats`;
 
   return queryClient.setQueryData(
-    [chatQueryKey, isRecieverFriend ? reciever.name : reciever.id],
+    [chatQueryKey, !isRecieverGroup ? reciever.name : reciever.id],
     (prevMessages: UserChatMessages) => {
       const messageIndex = prevMessages.messages.findIndex(message => message.message.id === messageID);
 
