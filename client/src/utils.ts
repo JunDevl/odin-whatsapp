@@ -52,7 +52,7 @@ import { createContext } from "react";
 export type SelectedChatID = {
   id: string // If it's a group
 } | {
-  name: string // If it's a friend
+  name: string // If it's a user
 }
 
 export const SelectedChatContext = createContext<{

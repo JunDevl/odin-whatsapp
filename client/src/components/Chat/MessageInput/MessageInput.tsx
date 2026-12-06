@@ -31,8 +31,8 @@ const MessageInput = ({ kind, chat }: Props) => {
     onSuccess: (data, params, result, context) => {
       return queryClient.setQueryData(
         [`${kind}_chats`, isSelectedUser ? chat.user.name : chat!.group.id],
-        (prevMessages: {friend: string, messages: { message: MessageResponse }[] }) => ({
-          friend: prevMessages.friend,
+        (prevMessages: {chat: string, messages: { message: MessageResponse }[] }) => ({
+          chat: prevMessages.chat,
           messages: [...prevMessages.messages, data]
         })
       )

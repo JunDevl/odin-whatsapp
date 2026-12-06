@@ -55,12 +55,12 @@ const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
 
     queryClient.setQueryData(
       [`${kind}_chats`, "user" in selectedChat ? selectedChat.user.name : selectedChat.group.id],
-      (prevMessages: {friend: string, messages: { message: MessageResponse }[] }) => {
-        const {friend, messages} = prevMessages;
+      (prevMessages: {chat: string, messages: { message: MessageResponse }[] }) => {
+        const {chat, messages} = prevMessages;
 
         deletedMessages.forEach((deletedMessage, i) => messages[i] = { message: deletedMessage })
 
-        return {friend, messages};
+        return {chat, messages};
       }
     )
   }
@@ -78,12 +78,12 @@ const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
 
     queryClient.setQueryData(
       [`${kind}_chats`, isUserSelected ? chat.user.name : chat.group.id],
-      (prevMessages: {friend: string, messages: { message: MessageResponse }[] }) => {
-        const {friend, messages} = prevMessages;
+      (prevMessages: {chat: string, messages: { message: MessageResponse }[] }) => {
+        const {chat, messages} = prevMessages;
 
         messages[messageIndex] = { message: deletedSingleMessage };
 
-        return {friend, messages};
+        return {chat, messages};
       }
     )
   }

@@ -282,7 +282,7 @@ export const leaveGroup = async (id: string) => {
 export const createMessage = async (content: string, chat: {name: string} | {id: string}, attachment: File | null) => {
   const isUser = "name" in chat;
 
-  const kind = isUser ? "friend" : "group";
+  const kind = isUser ? "user" : "group";
 
   const reciever = {
     kind, 
@@ -311,7 +311,7 @@ export const createMessage = async (content: string, chat: {name: string} | {id:
 export const editMessage = async (id: string, content: string, chat: {name: string} | {id: string}) => {
   const isUser = "name" in chat;
 
-  const kind = isUser ? "friend" : "group";
+  const kind = isUser ? "user" : "group";
 
   const reciever = {
     kind, 
@@ -333,7 +333,7 @@ export const editMessage = async (id: string, content: string, chat: {name: stri
 export const deleteMesssages = async (ids: string[], chat: {name: string} | {id: string}) => {
   const isUser = "name" in chat;
 
-  const kind = isUser ? "friend" : "group";
+  const kind = isUser ? "user" : "group";
 
   const reciever = {
     kind, 

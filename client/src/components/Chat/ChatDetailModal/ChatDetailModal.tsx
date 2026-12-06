@@ -26,7 +26,7 @@ const GroupDetails = ({chat}: GroupDetailsProps) => {
       socket.on(`status:${user.name}`, (status: Status) => {
         return queryClient.setQueryData(
           ["user", "friends"], 
-          (prevFriends: {friend: Friend, status: Status}[]) => {
+          (prevFriends: {friendUser: Friend, status: Status}[]) => {
             const updatedFriend = {...prevFriends[i]};
 
             updatedFriend.status = status;
@@ -83,13 +83,13 @@ type Props = {
 const ChatDetailModal = ({chat, ...props}: Props) => {
   const isUserSelected = "user" in chat;
 
-  const kind = "user" in chat ? "friend" : "group";
+  const kind = "user" in chat ? "user" : "group";
 
   const modal = props.ref;
 
   return (
     <dialog {...props} className="modal open:flex flex-col">
-      {kind === "friend" && 
+      {kind === "user" && 
         <>
           <p>{isUserSelected && chat.user.profile_name}</p>
           <p>{isUserSelected && chat.user.name}</p>
