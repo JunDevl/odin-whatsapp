@@ -1,7 +1,7 @@
 import "./chatitem.css";
 
 import type { EntityKind } from "@packages/utils";
-import { cn, type UserFriends, type UserGroups } from "../../../utils";
+import { cn, type DmUsers, type UserGroups } from "../../../utils";
 import { useRef, useState, type ComponentProps } from "react";
 import { ContextMenu, MenuItem } from "../../ContextMenu/ContextMenu";
 
@@ -9,13 +9,13 @@ type Props = {
   kind: EntityKind
   index: number
   selected: boolean
-  chat: UserFriends[number] | UserGroups[number]
+  chat: DmUsers[number] | UserGroups[number]
 } & ComponentProps<"li">
 
 const ChatItem = ({kind, index, selected, chat, className, ...props}: Props) => {
-  const id = "friendUser" in chat ? chat.friendUser.name : chat.group.id;
+  const id = "user" in chat ? chat.user.name : chat.group.id;
 
-  const isFriends = kind === "friend";
+  const isGroup = kind === "group";
   const [hovering, setHovering] = useState(false);
   const [menuActive, setMenuActive] = useState(false);
 
@@ -30,7 +30,7 @@ const ChatItem = ({kind, index, selected, chat, className, ...props}: Props) => 
       onMouseEnter={() => setHovering(true)}
       onMouseLeave={() => setHovering(false)}
     >
-      {isFriends && 
+      {!isGroup && 
         <span 
           className={cn(
             `block size-2 rounded-full`, 
@@ -38,12 +38,11 @@ const ChatItem = ({kind, index, selected, chat, className, ...props}: Props) => 
             && chat.status === "online" ? 
             "bg-semantic-ok-600" : "bg-dark-200"
           )}
-        >
-          
-        </span>}
+        ></span>
+      }
       {
         "status" in chat ? 
-        chat.friendUser.profile_name : 
+        chat.user.profile_name : 
         chat.group.name
       }
       <button 

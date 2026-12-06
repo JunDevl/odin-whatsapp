@@ -2,7 +2,7 @@ import "./messageinput.css"
 
 import { useRef, useState, type InputEvent, type KeyboardEvent, type SubmitEvent } from "react";
 import { cn } from "../../../utils";
-import type { MessageResponse, UserFriends, UserGroups } from "../../../utils";
+import type { DmUsers, MessageResponse, UserFriends, UserGroups } from "../../../utils";
 import { createMessage } from "../../../actions";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { EntityKind } from "@packages/utils";
@@ -11,7 +11,7 @@ import type { File as IFile } from "@types";
 
 type Props = {
   kind: EntityKind
-  chat: UserGroups[number] | UserFriends[number]
+  chat: UserGroups[number] | DmUsers[number]
 };
 
 const MessageInput = ({ kind, chat }: Props) => {
@@ -24,13 +24,13 @@ const MessageInput = ({ kind, chat }: Props) => {
   const input = useRef<HTMLTextAreaElement>(null);
   const attachMenu = useRef<HTMLDivElement>(null);
 
-  const isSelectedUser = "friendUser" in chat;
+  const isSelectedUser = "user" in chat;
 
   const { mutateAsync: sendMessage } = useMutation({
     mutationFn: ({content, chat, attachment}: {content: string, chat: {name: string} | {id: string}, attachment: File | null}) => createMessage(content, chat, attachment),
     onSuccess: (data, params, result, context) => {
       return queryClient.setQueryData(
-        [`${kind}_chats`, isSelectedUser ? chat.friendUser.name : chat!.group.id],
+        [`${kind}_chats`, isSelectedUser ? chat.user.name : chat!.group.id],
         (prevMessages: {friend: string, messages: { message: MessageResponse }[] }) => ({
           friend: prevMessages.friend,
           messages: [...prevMessages.messages, data]
@@ -46,7 +46,7 @@ const MessageInput = ({ kind, chat }: Props) => {
     const reciever = chat;
     const messageFile = attachment;
 
-    const createdMessage = await sendMessage({content: messageContent, chat: "friendUser" in reciever ? {name: reciever.friendUser.name} : {id: reciever.group.id}, attachment: messageFile});
+    const createdMessage = await sendMessage({content: messageContent, chat: "user" in reciever ? {name: reciever.user.name} : {id: reciever.group.id}, attachment: messageFile});
 
     // No good UX whatsoever of optimistic updates so that messages are immediatelly sent in the UI... Sorry.
 

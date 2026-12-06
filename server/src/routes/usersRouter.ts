@@ -14,7 +14,7 @@ const usersRouter = Router();
 usersRouter.route("/")
   .post(createUser as RequestHandler[])
   .delete(JWTProtectedRoute, deleteUser)
-  .put(JWTProtectedRoute, updateUser as RequestHandler[])
+  .patch(JWTProtectedRoute, updateUser as RequestHandler[])
   .get(JWTProtectedRoute, getUser); // get user from jwt stored in the client's cookies
 
 usersRouter.route("/auth")

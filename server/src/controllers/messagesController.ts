@@ -4,16 +4,72 @@ import { handleError, PromiseError, type EntityKind } from "../../lib/utils.ts";
 import prisma from "../../lib/prisma.ts";
 import type { User } from "../../generated/prisma/client.ts";
 import supabase from "../../lib/supabase.ts";
+import { connectedUsers } from "../index.ts";
 
 const MESSAGE_INCLUDE = {
   sender: { select: { name: true } },
   attachedFile: true
 };
 
-export const getTargetMessages: RequestHandler = async (req, res, next) => {
-  const identification = String(req.params.friendName ?? req.params.groupId);
+export const getInteractedUsers: RequestHandler = async (req, res, next) => {
+  const user = req.user as User;
 
-  const target = req.params.friendName ?
+  const userInteractions = await handleError(prisma.messageToUser.findMany({
+    distinct: "recieverUserId",
+    where: {
+      OR: [
+        { recieverUserId: user.id },
+        { message: { senderId: user.id } }
+      ]
+    },
+    select: {
+      recieverUser: { omit: { email: true, password_hash: true } },
+      message: { select: { sender: { omit: { email: true, password_hash: true } } } }
+    }
+  }))
+
+  if (userInteractions instanceof PromiseError) return res.sendStatus(404);
+
+  const interactedUserMapping: Set<string> = new Set();
+  const interactedUsers: Record<string, any>[] = [];
+
+  for (const interaction of userInteractions) {
+    if (interaction.recieverUser.id === user.id && !interactedUserMapping.has(interaction.message.sender.id)) {
+      interactedUserMapping.add(interaction.message.sender.id);
+
+      interactedUsers.push({
+        user: {
+          name: interaction.message.sender.name,
+          profile_name: interaction.message.sender.profile_name
+        },
+        status: connectedUsers.has(interaction.message.sender.id) ? "online" : "offline"
+      });
+
+      continue;
+    }
+
+    if (interaction.message.sender.id === user.id && !interactedUserMapping.has(interaction.recieverUser.id)) {
+      interactedUserMapping.add(interaction.recieverUser.id);
+
+      interactedUsers.push({
+        user: {
+          name: interaction.recieverUser.name,
+          profile_name: interaction.recieverUser.profile_name
+        },
+        status: connectedUsers.has(interaction.message.sender.id) ? "online" : "offline"
+      });
+
+      continue;
+    }
+  }
+
+  res.json(interactedUsers);
+}
+
+export const getTargetMessages: RequestHandler = async (req, res, next) => {
+  const identification = String(req.params.userName ?? req.params.groupId);
+
+  const target = req.params.userName ?
     await handleError(prisma.user.findUnique({
       where: { name: identification} ,
       select: { id: true }
@@ -28,7 +84,7 @@ export const getTargetMessages: RequestHandler = async (req, res, next) => {
 
   const user = req.user as User;
 
-  const messages = req.params.friendName ?
+  const messages = req.params.userName ?
     await handleError(prisma.messageToUser.findMany({
       where: {
         OR: [
@@ -146,7 +202,7 @@ export const createMessage = async (senderId: string, content: string, reciever:
 
   if (createdMessage instanceof PromiseError) throw new Error(createdMessage.error);
 
-  const messageToDestination = reciever.kind === "friend" ?
+  const messageToDestination = reciever.kind === "user" ?
     await handleError(prisma.messageToUser.create({
       data: {
         messageId: createdMessage.id,

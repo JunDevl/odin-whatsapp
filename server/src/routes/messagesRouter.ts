@@ -2,16 +2,20 @@ import { Router } from "express";
 
 import { JWTProtectedRoute } from "../auth.ts";
 
-import { getAttachedMessageFile, getTargetMessages } from "../controllers/messagesController.ts";
+import { getAttachedMessageFile, getInteractedUsers, getTargetMessages } from "../controllers/messagesController.ts";
 
 const messagesRouter = Router();
 const groupsRouter = Router();
-const friendsRouter = Router();
+const directMessagesRouter = Router();
 
-messagesRouter.use("/friends", friendsRouter);
+messagesRouter.use("/direct", directMessagesRouter);
+messagesRouter.use("/users", directMessagesRouter);
 messagesRouter.use("/groups", groupsRouter);
 
-friendsRouter.route("/:friendName")
+directMessagesRouter.route("/")
+  .get(JWTProtectedRoute, getInteractedUsers);
+
+directMessagesRouter.route("/:userName")
   .get(JWTProtectedRoute, getTargetMessages);
 
 groupsRouter.route("/:groupId")

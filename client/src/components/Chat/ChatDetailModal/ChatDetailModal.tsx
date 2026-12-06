@@ -4,7 +4,7 @@ import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { getGroupMembers, socket } from "../../../actions";
 import { format } from "date-fns";
 import type { ComponentProps, RefObject } from "react";
-import type { Friend, UserFriends, UserGroups } from "../../../utils";
+import type { DmUsers, Friend, UserFriends, UserGroups } from "../../../utils";
 import type { Status } from "@packages/utils";
 
 type GroupDetailsProps = {
@@ -77,13 +77,13 @@ const GroupDetails = ({chat}: GroupDetailsProps) => {
 
 type Props = {
   ref: RefObject<HTMLDialogElement | null>
-  chat: UserGroups[number] | UserFriends[number]
+  chat: UserGroups[number] | DmUsers[number]
 } & Omit<ComponentProps<"dialog">, "className" | "ref">
 
 const ChatDetailModal = ({chat, ...props}: Props) => {
-  const isUserSelected = "friendUser" in chat;
+  const isUserSelected = "user" in chat;
 
-  const kind = "friendUser" in chat ? "friend" : "group";
+  const kind = "user" in chat ? "friend" : "group";
 
   const modal = props.ref;
 
@@ -91,8 +91,8 @@ const ChatDetailModal = ({chat, ...props}: Props) => {
     <dialog {...props} className="modal open:flex flex-col">
       {kind === "friend" && 
         <>
-          <p>{isUserSelected && chat.friendUser.profile_name}</p>
-          <p>{isUserSelected && chat.friendUser.name}</p>
+          <p>{isUserSelected && chat.user.profile_name}</p>
+          <p>{isUserSelected && chat.user.name}</p>
         </>
       }
       {kind == "group" && <GroupDetails chat={chat as any}/>}

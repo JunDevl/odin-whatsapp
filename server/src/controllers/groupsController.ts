@@ -92,7 +92,7 @@ export const deleteGroup: (RequestHandler | ValidationChain[])[] = [
 
     if (deletedGroup instanceof PromiseError) return res.status(400).send(deletedGroup.error);
 
-    return res.sendStatus(200);
+    return res.sendStatus(204);
 }]
 
 export const joinGroup: (RequestHandler | ValidationChain[])[] = [
@@ -158,7 +158,7 @@ export const leaveGroup: (RequestHandler | ValidationChain[])[] = [
 
     if (leftOutUser instanceof PromiseError) return res.status(400).send(leftOutUser.error);
 
-    return res.sendStatus(200);
+    return res.sendStatus(204);
 }]
 
 export const getUserGroups: RequestHandler = async (req, res, next) => {
@@ -192,9 +192,9 @@ export const getGroupMembers: RequestHandler = async (req, res, next) => {
         omit: { userId: true },
         include: { 
           user: { 
-            select: { 
-              name: true, 
-              profile_name: true 
+            omit: { 
+              email: true,
+              password_hash: true
             }
           }
         },
@@ -206,15 +206,17 @@ export const getGroupMembers: RequestHandler = async (req, res, next) => {
   if (members instanceof PromiseError) return res.status(400).send(members.error);
 
   const groupMembers = members ?
-      members.members.map(member => {
-        const friendWithStatus = {
-          ...member,
-          status: connectedUsers.has(member.user.name) ? "online" : "offline"
-        } as const
-  
-        return friendWithStatus;
-      }) 
-    : [];
+    members.members.map(member => {
+      const { id: memberId, ...safeMember } = member.user;
+
+      const memberWithStatus = {
+        member: safeMember,
+        status: connectedUsers.has(memberId) ? "online" : "offline"
+      } as const
+
+      return memberWithStatus;
+    }) 
+  : [];
 
   return res.json(groupMembers);
 }

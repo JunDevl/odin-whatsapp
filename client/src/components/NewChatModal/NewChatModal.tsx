@@ -20,7 +20,7 @@ const NewChatModal = ({ kind, className, ...props }: Props) => {
 
     const formData = new FormData(form.current!);
 
-    if (kind === "friend") {
+    if (kind === "user") {
       await addFriend(String(formData.get("name")));
 
       await queryClient.fetchQuery({
@@ -47,7 +47,7 @@ const NewChatModal = ({ kind, className, ...props }: Props) => {
         className="flex flex-col gap-3"
         ref={form}
       >
-        {kind === "friend" ? 
+        {kind === "user" ? 
           <>
             <input 
               type="text" 

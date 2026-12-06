@@ -1,5 +1,5 @@
 import { io } from "socket.io-client";
-import type { GroupMemberResponse, MessageResponse, LoggedUserResponse, UserFriends, UserGroups, GroupResponse } from "./utils";
+import type { GroupMemberResponse, MessageResponse, LoggedUserResponse, UserFriends, UserGroups, GroupResponse, DmUsers } from "./utils";
 import type { EntityKind } from "@packages/utils";
 
 export const socket = io(`${import.meta.env["PROD"] ? "wss" : "ws"}://${import.meta.env["VITE_SERVER_PATH"]}`, {
@@ -33,7 +33,7 @@ export const editUserData = async (formData: FormData) => {
   const data = Object.fromEntries(formData.entries());
 
   const userResponse = await fetch(`${ORIGIN_API_URL}/users`, {
-    method: "PUT",
+    method: "PATCH",
     credentials: "include",
     headers: {
       "Content-Type": "application/json"
@@ -105,6 +105,18 @@ export const getUserFriends = async () => {
   if (!fetchedFriends.ok) throw new Error(await fetchedFriends.text());
 
   const friends: UserFriends = await fetchedFriends.json();
+
+  return friends;
+}
+
+export const getUserDmInteractedUsers = async () => {
+  const fetchedDmUsers = await fetch(`${ORIGIN_API_URL}/messages/users`, {
+    credentials: "include"
+  });
+
+  if (!fetchedDmUsers.ok) throw new Error(await fetchedDmUsers.text());
+
+  const friends: DmUsers = await fetchedDmUsers.json();
 
   return friends;
 }

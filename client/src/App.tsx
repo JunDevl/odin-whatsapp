@@ -1,27 +1,29 @@
 import { Outlet } from "react-router";
 import Menu from "./components/Menu/Menu";
-import { FriendsContext, GroupsContext, SelectedChatContext } from "./utils";
+import { DmUsersContext, FriendsContext, GroupsContext, SelectedChatContext } from "./utils";
 import type { Friend, GroupMemberResponse, MessageResponse, SelectedChatID } from "./utils"
 import { useEffect, useState } from "react";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { getUserFriends, getUserGroups, socket } from "./actions";
+import { getUserDmInteractedUsers, getUserFriends, getUserGroups, socket } from "./actions";
 import type { Status } from "@packages/utils";
 import { ErrorBoundary } from "react-error-boundary";
 import { queryClient } from "./main";
 
 type RecieverChat = {id: string} | {name: string};
-type UserChatMessages = {messages: { message: MessageResponse }[]} & ({friend: string} | {group: string});
+type UserChatMessages = {
+  messages: { message: MessageResponse }[]} 
+    & ({ user: string } | { group: string });
 
 const addMessageToChat = (newMessage: { message: MessageResponse }, reciever: RecieverChat) => {
-  const isRecieverFriend = "name" in reciever;
+  const isRecieverGroup = "id" in reciever;
   const {message} = newMessage;
-  const chatQueryKey = `${isRecieverFriend ? "friend" : "group"}_chats`;
+  const chatQueryKey = `${!isRecieverGroup ? "user" : "group"}_chats`;
 
   return queryClient.setQueryData(
-    [chatQueryKey, isRecieverFriend ? message.sender.name : reciever.id],
+    [chatQueryKey, !isRecieverGroup ? message.sender.name : reciever.id],
     (prevMessages: UserChatMessages) => {
       const result = {
-        [isRecieverFriend ? "friend" : "group"]: "friend" in prevMessages ? message.sender.name : prevMessages.group,
+        [!isRecieverGroup ? "user" : "group"]: !("group" in prevMessages) ? message.sender.name : prevMessages.group,
         messages: [...prevMessages.messages, newMessage]
       }
 
@@ -109,6 +111,12 @@ const App = () => {
     staleTime: Infinity
   });
 
+  const dmUsers = useSuspenseQuery({
+    queryKey: ["user", "dms"],
+    queryFn: () => getUserDmInteractedUsers(),
+    staleTime: Infinity
+  });
+
   const friends = useSuspenseQuery({
     queryKey: ["user", "friends"],
     queryFn: () => getUserFriends(),
@@ -116,15 +124,15 @@ const App = () => {
   });
 
   useEffect(() => {
-    if (friends.error) return;
+    if (dmUsers.error) return;
 
-    const {data} = friends;
+    const {data} = dmUsers;
 
-    data.forEach(({friendUser}, i) => {
-      socket.on(`status:${friendUser.name}`, (status: Status) => {
+    data.forEach(({user}, i) => {
+      socket.on(`status:${user.name}`, (status: Status) => {
         return queryClient.setQueryData(
-          ["user", "friends"], 
-          (prevFriends: {friendUser: Friend, status: Status}[]) => {
+          ["user", "dms"], 
+          (prevFriends: {user: Friend, status: Status}[]) => {
             const newFriends = [...prevFriends];
 
             newFriends[i].status = status;
@@ -138,9 +146,9 @@ const App = () => {
     // messageEventsSocketInit();
 
     return () => {
-      data.forEach(({friendUser}) => socket.off(`status:${friendUser.name}`));
+      data.forEach(({user}) => socket.off(`status:${user.name}`));
     }
-  }, [friends])
+  }, [dmUsers])
 
   useEffect(() => {
     if (groups.error) return;
@@ -189,11 +197,13 @@ const App = () => {
     <SelectedChatContext value={selectedChatState}>
       <Menu/>
       <div className="flex flex-1 gap-2 bg-dark-500 *:rounded-2xl py-1 [&>*:not(dialog)]:bg-dark-400" id="page">
-        <ErrorBoundary fallback={<p>An error ocurred within the friends and groups context.</p>}>
+        <ErrorBoundary fallback={<p>An error ocurred.</p>}>
           <FriendsContext value={friends.data}>
-            <GroupsContext value={groups.data}>
-              <Outlet/>
-            </GroupsContext>
+            <DmUsersContext value={dmUsers.data}>
+              <GroupsContext value={groups.data}>
+                <Outlet/>
+              </GroupsContext>
+            </DmUsersContext>
           </FriendsContext>
         </ErrorBoundary>
       </div>

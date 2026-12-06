@@ -12,7 +12,7 @@ const Profile = (props: Props) => {
     queryFn: () => getLoggedUser()
   })
 
-  if (!user) return new Error("Current logged in user hans't been queried.");
+  if (!user) throw new Error("Current logged in user hans't been queried.");
 
   const navigate = useNavigate();
 

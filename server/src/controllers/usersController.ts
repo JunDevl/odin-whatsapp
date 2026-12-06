@@ -36,7 +36,7 @@ export const loginUser: RequestHandler = (req, res, next) => { // log-in and cre
 }
 
 export const logoutUser: RequestHandler = (req, res, next) => {
-  try { res.clearCookie("session_token").sendStatus(200); } 
+  try { res.clearCookie("session_token").sendStatus(204); } 
   catch (err) { res.status(400).send(err); }
 }
 
@@ -167,7 +167,7 @@ export const deleteUser: RequestHandler = async (req, res) => {
 
   if (deletedUser instanceof PromiseError) return res.status(400).json(deletedUser.error);
 
-  return res.sendStatus(200);
+  return res.sendStatus(204);
 }
 
 export const getUserFriends: RequestHandler = async (req, res) => {
@@ -176,7 +176,7 @@ export const getUserFriends: RequestHandler = async (req, res) => {
   const userFriendsData = await handleError(prisma.user.findUnique({
     where: { id },
     select: {
-      originUserFriend: { select: { friendUser: { select: { name: true, profile_name: true } } } }
+      originUserFriend: { select: { friendUser: { omit: { email: true, password_hash: true } } } }
     }
   }))
 
@@ -184,10 +184,12 @@ export const getUserFriends: RequestHandler = async (req, res) => {
 
   const userFriends = userFriendsData ?
     userFriendsData.originUserFriend.map(friend => {
+      const { id: friendId, ...safeFriend } = friend.friendUser;
+
       const friendWithStatus = {
-        ...friend,
-        status: connectedUsers.has(friend.friendUser.name) ? "online" : "offline"
-      } as const
+        friendUser: safeFriend,
+        status: connectedUsers.has(friendId) ? "online" : "offline"
+      } as const;
 
       return friendWithStatus;
     }) 
@@ -261,5 +263,5 @@ export const removeUserFriend: RequestHandler = async (req, res, next) => {
 
   if (removedFriend instanceof PromiseError) return res.status(400).send(removedFriend.error);
 
-  return res.sendStatus(200);
+  return res.sendStatus(204);
 }

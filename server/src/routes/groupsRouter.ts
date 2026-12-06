@@ -12,7 +12,7 @@ groupsRouter.route("/")
 groupsRouter.route("/:groupId")
   .all(JWTProtectedRoute)
   .get(getGroup)
-  .put(updateGroup as RequestHandler[])
+  .patch(updateGroup as RequestHandler[])
   .delete(deleteGroup as RequestHandler[]);
 
 groupsRouter.route("/:groupId/members")

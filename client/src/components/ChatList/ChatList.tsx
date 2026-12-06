@@ -1,6 +1,6 @@
 import "./chatlist.css";
 import { Suspense, useContext, useRef, useState, type InputEvent } from "react";
-import type { UserFriends, UserGroups } from "../../utils";
+import type { DmUsers, UserFriends, UserGroups } from "../../utils";
 import NewChatModal from "../NewChatModal/NewChatModal";
 import { SelectedChatContext } from "../../utils";
 import type { EntityKind } from "@packages/utils";
@@ -9,9 +9,9 @@ import ChatItem from "./ChatItem/ChatItem";
 
 type Props<T extends EntityKind> = {
   kind: T
-} & (T extends "friend" ? {
-  chats: UserFriends
-  selectedChat?: UserFriends[number] | null
+} & (T extends "user" ? {
+  chats: DmUsers
+  selectedChat?: DmUsers[number] | null
 } : {
   chats: UserGroups
   selectedChat?: UserGroups[number] | null
@@ -25,8 +25,8 @@ const ChatList = <T extends EntityKind, >({ kind, chats, selectedChat }: Props<T
 
     if ("status" in chat) {
       if (
-        chat.friendUser.name.toLowerCase().includes(lowerCaseSearch) || 
-        chat.friendUser.profile_name.toLowerCase().includes(lowerCaseSearch)
+        chat.user.name.toLowerCase().includes(lowerCaseSearch) || 
+        chat.user.profile_name.toLowerCase().includes(lowerCaseSearch)
       ) return true;
 
       return chat.status === search;
@@ -38,12 +38,12 @@ const ChatList = <T extends EntityKind, >({ kind, chats, selectedChat }: Props<T
     ) return true;
   }) : []
 
-  const isFriends = kind === "friend";
+  const isGroup = kind === "group";
 
   const {setSelectedChatID} = useContext(SelectedChatContext);
 
   const newChatModal = useRef<HTMLDialogElement>(null);
-  const isUserSelected = selectedChat && "friendUser" in selectedChat!;
+  const isUserSelected = selectedChat && "user" in selectedChat!;
   const isGroupSelected = selectedChat && "group" in selectedChat!;
 
   const capitalKind = `${kind[0].toUpperCase()}${kind.slice(1)}`;
@@ -62,14 +62,14 @@ const ChatList = <T extends EntityKind, >({ kind, chats, selectedChat }: Props<T
         onClick={() => newChatModal.current!.showModal()} 
         className="new-chat flex h-10 gap-2 justify-center items-center hover:bg-primary-500 active:bg-primary-400 bg-dark-400 m-0.5 rounded-full"
       >
-        {isFriends && 
+        {!isGroup && 
          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-6">
           <path d="M3 19C3.69137 16.6928 5.46998 16 9.5 16C13.53 16 15.3086 16.6928 16 19" stroke="currentColor" fill="none" strokeWidth="2" strokeLinecap="round"/>
           <path d="M13 9.5C13 11.433 11.433 13 9.5 13C7.567 13 6 11.433 6 9.5C6 7.567 7.567 6 9.5 6C11.433 6 13 7.567 13 9.5Z" stroke="currentColor" fill="none" strokeWidth="2"/>
           <path d="M15 6H21" stroke="currentColor" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
           <path d="M18 3L18 9" stroke="currentColor" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>}
-        <p>{`${isFriends ? "Add" : "Create"} ${capitalKind}`}</p>
+        <p>{`${!isGroup ? "Add" : "Create"} ${capitalKind}`}</p>
       </button>
       <div className="list">
         <div id="search-chat" className="search m-2 bg-dark-500 h-8">
@@ -89,8 +89,8 @@ const ChatList = <T extends EntityKind, >({ kind, chats, selectedChat }: Props<T
                 index={i}
                 key={i}
                 selected={
-                  !!(isUserSelected && isFriends ? 
-                  "friendUser" in chat && (selectedChat?.friendUser.name === chat.friendUser.name) :
+                  !!(isUserSelected && !isGroup ? 
+                  "user" in chat && (selectedChat?.user.name === chat.user.name) :
                   (isGroupSelected && "group" in chat) &&
                   selectedChat?.group.id === chat.group.id)
                 }
@@ -101,7 +101,7 @@ const ChatList = <T extends EntityKind, >({ kind, chats, selectedChat }: Props<T
                   if (!target.classList.contains("chat-item")) return;
 
                   setSelectedChatID(() => {
-                    if ("status" in chat) return { name: chat.friendUser.name };
+                    if ("status" in chat) return { name: chat.user.name };
 
                     return { id: chat.group.id };
                   })

@@ -1,22 +1,22 @@
 import Chat from "../../components/Chat/Chat";
 import ChatList from "../../components/ChatList/ChatList";
 import { useContext } from "react";
-import { FriendsContext, SelectedChatContext } from "../../utils";
+import { DmUsersContext, SelectedChatContext } from "../../utils";
 
 type Props = {}
 
 const Conversations = (props: Props) => {
-  const friends = useContext(FriendsContext)!;
+  const dmUsers = useContext(DmUsersContext)!;
   const {selectedChatID} = useContext(SelectedChatContext);
 
-  const selectedFriendID = selectedChatID && selectedChatID as {name: string};
+  const selectedDmUserID = selectedChatID && selectedChatID as {name: string};
 
-  const selectedChat = selectedChatID && friends.find(({friendUser}) => friendUser.name === selectedFriendID?.name);
+  const selectedChat = selectedChatID && dmUsers.find(({user}) => user.name === selectedDmUserID?.name);
 
   return (
     <>
-      <ChatList kind="friend" chats={friends} selectedChat={selectedChat}/>
-      <Chat kind="friend" selectedChat={selectedChat}/>
+      <ChatList kind="user" chats={dmUsers} selectedChat={selectedChat}/>
+      <Chat kind="user" selectedChat={selectedChat}/>
     </>
   )
 }

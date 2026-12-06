@@ -19,6 +19,8 @@ export type GroupResponse = Omit<Group, "createdAt"> & {createdAt: string};
 
 export type UserFriends = {friendUser: Friend; status: Status}[];
 
+export type DmUsers = {user: Friend, status: Status}[];
+
 export type UserGroups = {group: GroupResponse}[];
 
 export type GroupMemberResponse = Omit<MemberOfGroup, "userId" | "joinedAt"> & {
@@ -62,6 +64,8 @@ export const SelectedChatContext = createContext<{
 });
 
 export const FriendsContext = createContext<UserFriends | null>(null);
+
+export const DmUsersContext = createContext<DmUsers | null>(null);
 
 export const GroupsContext = createContext<UserGroups | null>(null);
 

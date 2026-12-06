@@ -9,13 +9,13 @@ import { getLoggedUser, getMessagesFromChat } from "../../actions";
 import { ErrorBoundary } from "react-error-boundary";
 import ChatDetailModal  from "./ChatDetailModal/ChatDetailModal";
 import UnselectedChat from "../UnselectedChat/UnselectedChat";
-import type { Friend, GroupResponse, MessageResponse, UserFriends, UserGroups } from "../../utils";
+import type { DmUsers, Friend, GroupResponse, MessageResponse, UserFriends, UserGroups } from "../../utils";
 import type { EntityKind, Status } from "@packages/utils";
 import { deleteMesssages } from "../../actions";
 
-type Props<T extends EntityKind> = T extends "friend" ? {
+type Props<T extends EntityKind> = T extends "user" ? {
   kind: T
-  selectedChat?: UserFriends[number] | null
+  selectedChat?: DmUsers[number] | null
 } : {
   kind: T
   selectedChat?: UserGroups[number] | null
@@ -25,15 +25,15 @@ const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
   if (!selectedChat) return <UnselectedChat kind={kind}/>
 
   const {data: user} = useSuspenseQuery({
-    queryKey: ["friend"],
+    queryKey: ["user"],
     queryFn: () => getLoggedUser()
   })
   
-  const isUserChat = "friendUser" in selectedChat;
+  const isUserChat = "user" in selectedChat;
 
   const {data: chatMessages, error} = useSuspenseQuery({
-    queryKey: [`${kind}_chats`, isUserChat ? selectedChat.friendUser.name : selectedChat.group.id],
-    queryFn: () => getMessagesFromChat(kind, isUserChat ? selectedChat.friendUser.name : selectedChat.group.id),
+    queryKey: [`${kind}_chats`, isUserChat ? selectedChat.user.name : selectedChat.group.id],
+    queryFn: () => getMessagesFromChat(kind, isUserChat ? selectedChat.user.name : selectedChat.group.id),
     staleTime: Infinity
   })
 
@@ -51,10 +51,10 @@ const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
   const handleMessageDeleteBulk = async () => {
     const messagesIds = Array.from(selectedMessagesIndex).map(i => messages[i].message.id);
 
-    const deletedMessages = await deleteMesssages(messagesIds, "friendUser" in selectedChat ? {name: selectedChat.friendUser.name} : {id: selectedChat.group.id});
+    const deletedMessages = await deleteMesssages(messagesIds, "user" in selectedChat ? {name: selectedChat.user.name} : {id: selectedChat.group.id});
 
     queryClient.setQueryData(
-      [`${kind}_chats`, "friendUser" in selectedChat ? selectedChat.friendUser.name : selectedChat.group.id],
+      [`${kind}_chats`, "user" in selectedChat ? selectedChat.user.name : selectedChat.group.id],
       (prevMessages: {friend: string, messages: { message: MessageResponse }[] }) => {
         const {friend, messages} = prevMessages;
 
@@ -68,16 +68,16 @@ const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
   const handleSingleMessageDelete = async (
       message: MessageResponse, 
       messageIndex: number,
-      chat: { friendUser: Friend; status: Status; } | { group: GroupResponse; }
+      chat: { user: Friend; status: Status; } | { group: GroupResponse; }
     ) => {
-    const isUserSelected = "friendUser" in chat;
+    const isUserSelected = "user" in chat;
 
-    const deletedMessages = await deleteMesssages([message.id], "friendUser" in chat ? {name: chat.friendUser.name} : {id: chat.group.id});
+    const deletedMessages = await deleteMesssages([message.id], "user" in chat ? {name: chat.user.name} : {id: chat.group.id});
 
     const deletedSingleMessage = deletedMessages[0]!;
 
     queryClient.setQueryData(
-      [`${kind}_chats`, isUserSelected ? chat.friendUser.name : chat.group.id],
+      [`${kind}_chats`, isUserSelected ? chat.user.name : chat.group.id],
       (prevMessages: {friend: string, messages: { message: MessageResponse }[] }) => {
         const {friend, messages} = prevMessages;
 
@@ -137,7 +137,7 @@ const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
         <div className="details flex flex-1 cursor-pointer p-3 justify-center items-center gap-4" onClick={() => details.current!.showModal()}>
           <div className={cn("chat-image rounded-full bg-amber-400 size-10", isUserChat && selectedChat.status === "online" ? "bg-semantic-ok-600" : "bg-dark-200")}></div>
           <h2 className="chat-name">
-            {isUserChat ? selectedChat.friendUser.profile_name : selectedChat.group.name}
+            {isUserChat ? selectedChat.user.profile_name : selectedChat.group.name}
           </h2>
         </div>
         <div className="search search-message h-8 bg-dark-500 self-center mr-2">

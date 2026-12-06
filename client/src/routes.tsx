@@ -8,6 +8,7 @@ import Auth from "./pages/Auth/Auth";
 
 // import { queryClient } from "./main";
 import { getLoggedUser } from "./actions";
+import { ErrorBoundary } from "react-error-boundary";
 
 const user = await getLoggedUser();
 
@@ -38,7 +39,9 @@ const routes: RouteObject[] = [
       },
       {
         path: "profile",
-        element: <Profile/>
+        element: <ErrorBoundary fallback={<p>error</p>}>
+          <Profile/>
+        </ErrorBoundary>
       }
     ]
   },

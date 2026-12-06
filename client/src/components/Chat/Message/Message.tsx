@@ -1,6 +1,6 @@
 import "./message.css";
 
-import type { MessageResponse, LoggedUserResponse, UserFriends, UserGroups } from "../../../utils";
+import type { MessageResponse, LoggedUserResponse, UserFriends, UserGroups, DmUsers } from "../../../utils";
 import { cn } from "../../../utils";
 import { format } from "date-fns";
 import { useRef, useState,  } from "react";
@@ -11,7 +11,7 @@ import { ContextMenu, MenuItem } from "../../ContextMenu/ContextMenu";
 type Props = {
   message: MessageResponse
   user: LoggedUserResponse
-  chat: UserGroups[number] | UserFriends[number]
+  chat: UserGroups[number] | DmUsers[number]
   index: number
   onMessageDelete: () => void
   onSelect?: (selected: boolean) => void
