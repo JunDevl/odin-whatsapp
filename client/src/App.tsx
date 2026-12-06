@@ -132,12 +132,12 @@ const App = () => {
       socket.on(`status:${user.name}`, (status: Status) => {
         return queryClient.setQueryData(
           ["user", "dms"], 
-          (prevFriends: {user: Friend, status: Status}[]) => {
-            const newFriends = [...prevFriends];
+          (prevUsers: {user: Friend, status: Status}[]) => {
+            const newUsers = [...prevUsers];
 
-            newFriends[i].status = status;
+            newUsers[i].status = status;
 
-            return newFriends;
+            return newUsers;
           }
         )
       })

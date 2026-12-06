@@ -110,7 +110,7 @@ type AckFunction = (arg: {data: any} | {data: null, error: any}) => void;
 io.on("connection", socket => {
   const user = socket.data.user as User;
 
-  connectedUsers.set(user.name, socket);
+  connectedUsers.set(user.id, socket);
 
   prisma.user.findUnique({ 
     where: { id: user.id },
