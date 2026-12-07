@@ -2,7 +2,7 @@ import "./chatitem.css";
 
 import type { EntityKind } from "@packages/utils";
 import { cn, type DmUsers, type UserGroups } from "../../../utils";
-import { useRef, useState, type ComponentProps } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { ContextMenu, MenuItem } from "../../ContextMenu/ContextMenu";
 
 type Props = {
@@ -12,7 +12,7 @@ type Props = {
   chat: DmUsers[number] | UserGroups[number]
 } & ComponentProps<"li">
 
-const ChatItem = ({kind, index, selected, chat, className, ...props}: Props) => {
+const ChatItem = ({ kind, index, selected, chat, className, ...props }: Props) => {
   const id = "user" in chat ? chat.user.name : chat.group.id;
 
   const isGroup = kind === "group";

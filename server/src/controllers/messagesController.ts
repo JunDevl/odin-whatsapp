@@ -56,7 +56,7 @@ export const getInteractedUsers: RequestHandler = async (req, res, next) => {
           name: interaction.recieverUser.name,
           profile_name: interaction.recieverUser.profile_name
         },
-        status: connectedUsers.has(interaction.message.sender.id) ? "online" : "offline"
+        status: connectedUsers.has(interaction.recieverUser.id) ? "online" : "offline"
       });
 
       continue;

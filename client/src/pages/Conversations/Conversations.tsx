@@ -1,6 +1,6 @@
 import Chat from "../../components/Chat/Chat";
 import ChatList from "../../components/ChatList/ChatList";
-import { useContext } from "react";
+import { useContext, useEffect } from "react";
 import { DmUsersContext, SelectedChatContext } from "../../utils";
 
 type Props = {}

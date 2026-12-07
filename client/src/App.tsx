@@ -1,7 +1,7 @@
 import { Outlet } from "react-router";
 import Menu from "./components/Menu/Menu";
 import { DmUsersContext, FriendsContext, GroupsContext, SelectedChatContext } from "./utils";
-import type { Friend, GroupMemberResponse, MessageResponse, SelectedChatID } from "./utils"
+import type { DmUsers, Friend, GroupMemberResponse, MessageResponse, SelectedChatID } from "./utils"
 import { useEffect, useState } from "react";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { getUserDmInteractedUsers, getUserFriends, getUserGroups, socket } from "./actions";
@@ -19,7 +19,23 @@ const addMessageToChat = (newMessage: { message: MessageResponse }, reciever: Re
   const {message} = newMessage;
   const chatQueryKey = `${!isRecieverGroup ? "user" : "group"}_chats`;
 
-  return queryClient.setQueryData(
+  const dms: DmUsers = queryClient.getQueryData(["user", "dms"])!;
+
+  if (!dms.find(({user}) => user.name === message.sender.name)) {
+    // queryClient.setQueryData(
+    //   ["user", "dms"],
+    //   (prevUsers: DmUsers) => {
+    //     const newDmUsers = [message.sender, ...prevUsers];
+    //   }
+    // )
+
+    queryClient.fetchQuery({
+      queryKey: ["user", "dms"],
+      queryFn: () => getUserDmInteractedUsers(),
+    })
+  }
+
+  queryClient.setQueryData(
     [chatQueryKey, !isRecieverGroup ? message.sender.name : reciever.id],
     (prevMessages: UserChatMessages) => {
       const result = {
@@ -135,7 +151,11 @@ const App = () => {
           (prevUsers: {user: Friend, status: Status}[]) => {
             const newUsers = [...prevUsers];
 
-            newUsers[i].status = status;
+            const newUser = {...prevUsers[i]};
+
+            newUsers[i] = newUser;
+
+            newUser.status = status;
 
             return newUsers;
           }

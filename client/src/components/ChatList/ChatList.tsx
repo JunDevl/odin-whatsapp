@@ -1,11 +1,12 @@
 import "./chatlist.css";
-import { Suspense, useContext, useRef, useState, type InputEvent } from "react";
-import type { DmUsers, UserFriends, UserGroups } from "../../utils";
+import { Suspense, useContext, useEffect, useRef, useState, type InputEvent } from "react";
+import type { DmUsers, MessageResponse, UserFriends, UserGroups } from "../../utils";
 import NewChatModal from "../NewChatModal/NewChatModal";
 import { SelectedChatContext } from "../../utils";
 import type { EntityKind } from "@packages/utils";
 import { cn } from "../../utils";
 import ChatItem from "./ChatItem/ChatItem";
+import { useQueryClient } from "@tanstack/react-query";
 
 type Props<T extends EntityKind> = {
   kind: T
@@ -18,9 +19,37 @@ type Props<T extends EntityKind> = {
 })
 
 const ChatList = <T extends EntityKind, >({ kind, chats, selectedChat }: Props<T>) => {
+  const queryClient = useQueryClient();
+
   const [search, setSearch] = useState("");
 
-  const filteredChats = search !== "" ? chats.filter(chat => {
+  const sortedChats = chats.sort((chat1, chat2) => {
+    type ChatMessages = {
+      chat: string;
+      messages: {
+          message: MessageResponse;
+      }[];
+    }
+
+    const chat1Messages: ChatMessages | undefined = queryClient.getQueryData(
+      [`${kind}_chats`, "user" in chat1 ? chat1.user.name : chat1.group.id]
+    )!;
+
+    const chat2Messages: ChatMessages | undefined = queryClient.getQueryData(
+      [`${kind}_chats`, "user" in chat2 ? chat2.user.name : chat2.group.id]
+    );
+
+    if (!chat1Messages || !chat2Messages) return 0;
+
+    const lastChat1MessageDate = new Date(chat1Messages.messages[chat1Messages.messages.length-1].message.sentAt);
+    const lastChat2MessageDate = new Date(chat2Messages.messages[chat2Messages.messages.length-1].message.sentAt);
+
+    if (lastChat1MessageDate >= lastChat2MessageDate) return 1;
+
+    return -1;
+  })
+
+  const filteredChats = search !== "" ? sortedChats.filter(chat => {
     const lowerCaseSearch = search.toLowerCase();
 
     if ("status" in chat) {
@@ -82,32 +111,35 @@ const ChatList = <T extends EntityKind, >({ kind, chats, selectedChat }: Props<T
         </div>
         <ul id={`${kind}s`} className="flex flex-col gap-1 px-1.5">
           <Suspense>
-            {chats.length > 0 && (search !== "" ? filteredChats : chats).map((chat, i) => 
-              <ChatItem 
-                id={`${kind}-chats`}
-                kind={kind}
-                index={i}
-                key={i}
-                selected={
-                  !!(isUserSelected && !isGroup ? 
-                  "user" in chat && (selectedChat?.user.name === chat.user.name) :
-                  (isGroupSelected && "group" in chat) &&
-                  selectedChat?.group.id === chat.group.id)
-                }
-                chat={chat}
-                onClickCapture={e => {
-                  const target = e.target as HTMLElement;
+            {
+              chats.length > 0 && (search !== "" ? filteredChats : sortedChats)
+                .map((chat, i) => 
+                  <ChatItem 
+                    id={`${kind}-chats`}
+                    kind={kind}
+                    index={i}
+                    key={i}
+                    selected={
+                      !!(isUserSelected && !isGroup ? 
+                      "user" in chat && (selectedChat?.user.name === chat.user.name) :
+                      (isGroupSelected && "group" in chat) &&
+                      selectedChat?.group.id === chat.group.id)
+                    }
+                    chat={chat}
+                    onClickCapture={e => {
+                      const target = e.target as HTMLElement;
 
-                  if (!target.classList.contains("chat-item")) return;
+                      if (!target.classList.contains("chat-item")) return;
 
-                  setSelectedChatID(() => {
-                    if ("status" in chat) return { name: chat.user.name };
+                      setSelectedChatID(() => {
+                        if ("status" in chat) return { name: chat.user.name };
 
-                    return { id: chat.group.id };
-                  })
-                }}
-              />
-            )}
+                        return { id: chat.group.id };
+                      })
+                    }}
+                  />
+                )
+            }
             {(search !== "" && filteredChats.length === 0) && 
               <li 
                 className={`chat-item ${kind} relative py-2`}
