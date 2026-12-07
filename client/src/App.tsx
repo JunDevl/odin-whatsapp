@@ -19,9 +19,23 @@ const addMessageToChat = (newMessage: { message: MessageResponse }, reciever: Re
   const {message} = newMessage;
   const chatQueryKey = `${!isRecieverGroup ? "user" : "group"}_chats`;
 
+  const notifyUser = (senderUser: Friend) => {
+    if (Notification.permission === "granted") 
+      new Notification(
+        `${senderUser.profile_name} sent:`, 
+        { 
+          body: `${message.content}`,
+          icon: "/favicon.svg"
+        }
+      )
+    
+  }
+
   const dms: DmUsers = queryClient.getQueryData(["user", "dms"])!;
 
-  if (!dms.find(({user}) => user.name === message.sender.name)) {
+  const dm = dms.find(({user}) => user.name === message.sender.name);
+
+  if (!dm) {
     // queryClient.setQueryData(
     //   ["user", "dms"],
     //   (prevUsers: DmUsers) => {
@@ -32,14 +46,20 @@ const addMessageToChat = (newMessage: { message: MessageResponse }, reciever: Re
     queryClient.fetchQuery({
       queryKey: ["user", "dms"],
       queryFn: () => getUserDmInteractedUsers(),
+    }).then(dms => {
+      const {user} = dms.find(({user}) => user.name === message.sender.name)!;
+
+      notifyUser(user);
     })
+  } else {
+    notifyUser(dm.user);
   }
 
   queryClient.setQueryData(
     [chatQueryKey, !isRecieverGroup ? message.sender.name : reciever.id],
     (prevMessages: UserChatMessages) => {
       const result = {
-        [!isRecieverGroup ? "user" : "group"]: !("group" in prevMessages) ? message.sender.name : prevMessages.group,
+        [!isRecieverGroup ? "user" : "group"]: "user" in prevMessages ? message.sender.name : prevMessages.group,
         messages: [...prevMessages.messages, newMessage]
       }
 
@@ -212,6 +232,12 @@ const App = () => {
       // });
     };
   }, [groups])
+
+  useEffect(() => {
+    if (!("Notification" in window) || Notification.permission !== "default") return;
+    
+    if (Notification.permission === "default") Notification.requestPermission();
+  }, [])
 
   return (
     <SelectedChatContext value={selectedChatState}>
