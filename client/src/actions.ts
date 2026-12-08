@@ -65,7 +65,11 @@ export const loginUser = async (formData: FormData) => {
     throw new Error(await userResponse.text());
   }
 
-  return await userResponse.text();
+  const {username} = await userResponse.json() as {username: string};
+
+  const ack = await socket.emitWithAck("login", username);
+
+  return userResponse.statusText;
 }
 
 export const logoutUser = async () => {
@@ -79,7 +83,11 @@ export const logoutUser = async () => {
 
   if (!logoutResponse.ok) throw new Error(await logoutResponse.text());
 
-  return await logoutResponse.text();
+  const {username} = await logoutResponse.json() as {username: string};
+
+  const ack = await socket.emitWithAck("logout", username);
+
+  return logoutResponse.statusText;
 }
 
 export const getLoggedUser = async () => {

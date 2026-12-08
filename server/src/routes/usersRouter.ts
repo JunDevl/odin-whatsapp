@@ -19,7 +19,7 @@ usersRouter.route("/")
 
 usersRouter.route("/auth")
   .post(loginUser)
-  .delete(logoutUser);
+  .delete(JWTProtectedRoute, logoutUser);
 
 const friendsRouter = Router();
 

@@ -6,15 +6,8 @@ import argon2 from "argon2";
 import prisma from "../../lib/prisma.ts";
 import type { User } from "../../generated/prisma/client.ts";
 import { connectedUsers } from "../index.ts";
+import { USER_TOKEN_COOKIE_HEADERS } from "../index.ts";
 import passport from "passport";
-
-
-
-const USER_TOKEN_COOKIE_HEADERS: CookieOptions = 
-  Object.assign<CookieOptions, CookieOptions | null>(
-    { httpOnly: true }, 
-    process.env["NODE_ENV"] === "production" ? { sameSite: "none", partitioned: true, secure: true } : null
-  );
 
 export const loginUser: RequestHandler = (req, res, next) => { // log-in and create new JWT
   passport.authenticate(
@@ -26,8 +19,11 @@ export const loginUser: RequestHandler = (req, res, next) => { // log-in and cre
       if (!user) return res.status(404).send(info);
 
       try {
-        const token = jwt.sign(user, process.env["SECRET_KEY"]!, {expiresIn: "7d"})
-        res.cookie("session_token", token, USER_TOKEN_COOKIE_HEADERS).sendStatus(201);
+        const token = jwt.sign(user, process.env["SECRET_KEY"]!, {expiresIn: "7d"});
+
+        res.cookie("session_token", token, USER_TOKEN_COOKIE_HEADERS);
+        res.status(201);
+        res.json({username: user.name});
       } catch (err) {
         res.status(400).send(err);
       }
@@ -36,7 +32,13 @@ export const loginUser: RequestHandler = (req, res, next) => { // log-in and cre
 }
 
 export const logoutUser: RequestHandler = (req, res, next) => {
-  try { res.clearCookie("session_token").sendStatus(204); } 
+  const user = req.user as User;
+
+  try { 
+    res.clearCookie("session_token"); 
+    res.status(200);
+    res.json({username: user.name})
+  } 
   catch (err) { res.status(400).send(err); }
 }
 

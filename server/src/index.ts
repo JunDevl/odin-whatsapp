@@ -1,4 +1,4 @@
-import express, { Router } from "express";
+import express, { Router, type CookieOptions } from "express";
 import cookieParser from "cookie-parser";
 
 import cors from "cors";
@@ -51,14 +51,22 @@ app.use((err: any, _: any, res: any, __: any) => {
   res.send(`Message: ${err.message}\n\nStack: ${err.stack}`);
 })
 
+export const connectedUsers = new Map<string, Socket>();
+
+const JWT_REGEN_TIME = 60/*seconds*/ *60/*minutes*/ *24/*hours*/ *2/*days*/; // At 2 days before expiring JWT
+
+export const USER_TOKEN_COOKIE_HEADERS: CookieOptions = 
+  Object.assign<CookieOptions, CookieOptions | null>(
+    { httpOnly: true }, 
+    process.env["NODE_ENV"] === "production" ? { sameSite: "none", partitioned: true, secure: true } : null
+  );
+
 const server = createServer(app);
 const io = new Server(server, {
   cors: { origin: CLIENT_ORIGIN_REGEXP, credentials: true },
   cookie: true,
   maxHttpBufferSize: 3e7 // 30mb maximum buffer files uploaded via websocket
 });
-
-export const connectedUsers = new Map<string, Socket>();
 
 io.use((socket, next) => {
   try {
@@ -77,8 +85,6 @@ io.use((socket, next) => {
   }
 });
 
-const JWT_REGEN_TIME = 60/*seconds*/ *60/*minutes*/ *24/*hours*/ *2/*days*/; // At 2 days before expiring JWT
-
 io.engine.on("initial_headers", (headers, request) => {
   const rawCookies = request.headers.cookie;
 
@@ -96,9 +102,7 @@ io.engine.on("initial_headers", (headers, request) => {
 
     const newToken = jwt.sign(verified, process.env["SECRET_KEY"]!, {expiresIn: "7d"});
 
-    const serialized = cookie.serialize("session_token", newToken, {
-      path: "/"
-    });
+    const serialized = cookie.serialize("session_token", newToken, USER_TOKEN_COOKIE_HEADERS);
   
     headers["set-cookie"] = serialized;
   } catch (e) {return}
@@ -108,7 +112,7 @@ type Reciever = { kind: "user", name: string } | { kind: "group", id: string };
 type AckFunction = (arg: {data: any} | {data: null, error: any}) => void;
 
 io.on("connection", socket => {
-  const user = socket.data.user as User;
+  const user: User = socket.data.user;
 
   connectedUsers.set(user.id, socket);
 
@@ -267,6 +271,34 @@ io.on("connection", socket => {
     })
 
     handleMessageSocketPropagation("deleteMessages", deletedMessages, recieverIdentification, recieverKind, ack);
+  })
+
+  socket.on("login", async (username: string, ack: AckFunction) => {
+    const user = await handleError(prisma.user.findUnique({ where: { name: username }, select: { id: true } }));
+
+    if (user instanceof PromiseError) return ack({data: null, error: user.error});
+
+    if (!user) return ack({data: null, error: null});
+
+    connectedUsers.set(user.id, socket);
+
+    io.emit(`status:${username}`, "online");
+
+    ack({data: true});
+  })
+
+  socket.on("logout", async (username: string, ack: AckFunction) => {
+    const user = await handleError(prisma.user.findUnique({ where: { name: username }, select: { id: true } }));
+
+    if (user instanceof PromiseError) return ack({data: null, error: user.error});
+
+    if (!user) return ack({data: null, error: null});
+
+    connectedUsers.delete(user.id);
+
+    io.emit(`status:${username}`, "offline");
+
+    ack({data: true});
   })
 
   socket.on("disconnect", () => {
