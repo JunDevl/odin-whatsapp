@@ -52,7 +52,7 @@ const addMessageToChat = (newMessage: { message: MessageResponse }, reciever: Re
       const result = {
         [!isRecieverGroup ? "user" : "group"]: "user" in prevChatMessages ? message.sender.name : prevChatMessages.group,
         messages: [...prevChatMessages.messages, newMessage]
-      }
+      } as UserChatMessages;
 
       return result;
     }
@@ -79,7 +79,7 @@ const updateChatMessage = (updatedMessage: { message: MessageResponse }, recieve
       newChatMessages.messages = newMessages;
       newChatMessages.messages[messageIndex] = updatedMessage;
 
-      return newMessages;
+      return newChatMessages;
     }
   )
 }
@@ -101,7 +101,7 @@ const removeChatMessage = (messageID: string, reciever: RecieverChat) => {
       newChatMessages.messages = newMessages;
       newChatMessages.messages.splice(messageIndex, 1);
 
-      return newMessages;
+      return newChatMessages;
     }
   )
 }

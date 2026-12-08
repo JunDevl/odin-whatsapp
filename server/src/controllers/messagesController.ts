@@ -181,6 +181,7 @@ export const updateMessage = async (messageId: string, content: string) => {
       content: content,
       editedAt: new Date()
     },
+    omit: { senderId: true },
     include: MESSAGE_INCLUDE
   }))
 

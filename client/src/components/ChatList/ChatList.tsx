@@ -25,7 +25,7 @@ const ChatList = <T extends EntityKind, >({ kind, chats, selectedChat }: Props<T
 
   const sortedChats = chats.sort((chat1, chat2) => {
     type ChatMessages = {
-      chat: string;
+      [kind]: string;
       messages: {
           message: MessageResponse;
       }[];

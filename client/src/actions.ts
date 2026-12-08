@@ -1,5 +1,5 @@
 import { io } from "socket.io-client";
-import type { GroupMemberResponse, MessageResponse, LoggedUserResponse, UserFriends, UserGroups, GroupResponse, DmUsers } from "./utils";
+import type { GroupMemberResponse, MessageResponse, LoggedUserResponse, UserFriends, UserGroups, GroupResponse, DmUsers, UserChatMessages } from "./utils";
 import type { EntityKind } from "@packages/utils";
 
 export const socket = io(`${import.meta.env["PROD"] ? "wss" : "ws"}://${import.meta.env["VITE_SERVER_PATH"]}`, {
@@ -198,10 +198,13 @@ export const getGroupMembers = async (id: string) => {
 }
 
 export const getMessagesFromChat = async (chatKind: EntityKind, chatIdentification: string) => {
+  type DerivedUnionObject<T extends string = EntityKind> =
+    T extends string ? { [K in T]: string } : never;
+
   const result = {
-    chat: chatIdentification,
+    [chatKind]: chatIdentification,
     messages: [] as { message: MessageResponse }[]
-  }
+  } as UserChatMessages;
 
   if (chatIdentification === "") return result;
 

@@ -106,7 +106,7 @@ const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
 
     queryClient.setQueryData(
       [`${kind}_chats`, isUserSelected ? chat.user.name : chat.group.id],
-      (prevChatMessages: {chat: string, messages: { message: MessageResponse }[] }) => {
+      (prevChatMessages: UserChatMessages) => {
         const newChatMessages = {...prevChatMessages};
         const newMessages = [...prevChatMessages.messages];
 
@@ -127,6 +127,15 @@ const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
   })
 
   useEffect(() => {
+    for (const index of selectedMessagesIndex) {
+      // TODO: a bug occurs when the selected chat state changes to a chat that has less messages than the biggest index selected message (the aray overflows)
+
+      const checkbox = document.querySelector(`#select-button${index}`) as HTMLInputElement;
+
+      checkbox.checked = false;
+    }
+    setSelectedMessagesIndex(new Set());
+
     const list = messagesList.current!;
 
     list.scrollTop = list.scrollHeight;
@@ -136,8 +145,7 @@ const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
         document.onselectstart = () => !(e.key == "Shift" && e.shiftKey);
       });
     });
-
-  }, [])
+  }, [selectedChat])
 
   useEffect(() => {
     const list = messagesList.current!;
