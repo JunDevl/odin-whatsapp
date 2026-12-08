@@ -7,7 +7,7 @@ import supabase from "../../lib/supabase.ts";
 import { connectedUsers } from "../index.ts";
 
 const MESSAGE_INCLUDE = {
-  sender: { select: { name: true } },
+  sender: { select: { name: true, profile_name: true } },
   attachedFile: true
 };
 

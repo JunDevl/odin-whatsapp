@@ -19,10 +19,10 @@ const addMessageToChat = (newMessage: { message: MessageResponse }, reciever: Re
   const {message} = newMessage;
   const chatQueryKey = `${!isRecieverGroup ? "user" : "group"}_chats`;
 
-  const notifyUser = (senderUser: Friend) => {
+  const notifyUser = () => {
     if (Notification.permission === "granted") 
       new Notification(
-        `${senderUser.profile_name} sent:`, 
+        `${message.sender.profile_name} sent:`, 
         { 
           body: `${message.content}`,
           icon: "/favicon.svg"
@@ -33,9 +33,7 @@ const addMessageToChat = (newMessage: { message: MessageResponse }, reciever: Re
 
   const dms: DmUsers = queryClient.getQueryData(["user", "dms"])!;
 
-  const dm = dms.find(({user}) => user.name === message.sender.name);
-
-  if (!dm) {
+  if (!dms.find(({user}) => user.name === message.sender.name)) {
     // queryClient.setQueryData(
     //   ["user", "dms"],
     //   (prevUsers: DmUsers) => {
@@ -46,18 +44,14 @@ const addMessageToChat = (newMessage: { message: MessageResponse }, reciever: Re
     queryClient.fetchQuery({
       queryKey: ["user", "dms"],
       queryFn: () => getUserDmInteractedUsers(),
-    }).then(dms => {
-      const {user} = dms.find(({user}) => user.name === message.sender.name)!;
-
-      notifyUser(user);
     })
-  } else {
-    notifyUser(dm.user);
   }
 
   queryClient.setQueryData(
     [chatQueryKey, !isRecieverGroup ? message.sender.name : reciever.id],
-    (prevMessages: UserChatMessages) => {
+    (prevMessages: UserChatMessages | undefined) => {
+      if (!prevMessages) return;
+
       const result = {
         [!isRecieverGroup ? "user" : "group"]: "user" in prevMessages ? message.sender.name : prevMessages.group,
         messages: [...prevMessages.messages, newMessage]
@@ -66,6 +60,8 @@ const addMessageToChat = (newMessage: { message: MessageResponse }, reciever: Re
       return result;
     }
   )
+
+  notifyUser();
 }
 
 const updateChatMessage = (updatedMessage: { message: MessageResponse }, reciever: RecieverChat) => {
@@ -75,7 +71,9 @@ const updateChatMessage = (updatedMessage: { message: MessageResponse }, recieve
 
   return queryClient.setQueryData(
     [chatQueryKey, !isRecieverGroup ? message.sender.name : reciever.id],
-    (prevMessages: UserChatMessages) => {
+    (prevMessages: UserChatMessages | undefined) => {
+      if (!prevMessages) return;
+
       const messageIndex = prevMessages.messages.findIndex(message => message.message.id === message.message.id);
 
       const newMessages = {...prevMessages};
@@ -93,7 +91,9 @@ const removeChatMessage = (messageID: string, reciever: RecieverChat) => {
 
   return queryClient.setQueryData(
     [chatQueryKey, !isRecieverGroup ? reciever.name : reciever.id],
-    (prevMessages: UserChatMessages) => {
+    (prevMessages: UserChatMessages | undefined) => {
+      if (!prevMessages) return;
+
       const messageIndex = prevMessages.messages.findIndex(message => message.message.id === messageID);
 
       const newMessages = {...prevMessages};

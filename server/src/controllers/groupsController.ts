@@ -207,11 +207,14 @@ export const getGroupMembers: RequestHandler = async (req, res, next) => {
 
   const groupMembers = members ?
     members.members.map(member => {
-      const { id: memberId, ...safeMember } = member.user;
+      const {user: userMember, ...rest} = member;
+
+      const { id: memberId, ...safeUserMember } = userMember;
 
       const memberWithStatus = {
-        member: safeMember,
-        status: connectedUsers.has(memberId) ? "online" : "offline"
+        user: safeUserMember,
+        status: connectedUsers.has(memberId) ? "online" : "offline",
+        ...rest
       } as const
 
       return memberWithStatus;

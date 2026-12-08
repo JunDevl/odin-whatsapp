@@ -5,14 +5,6 @@ import type { Dispatch } from "react";
 
 export type LoggedUserResponse = Omit<User, "id" | "password_hash">;
 
-export type MessageResponse = Omit<Message, "sentAt" | "editedAt" | "deletedAt" | "senderId"> & { 
-  sender: { name: string },
-  sentAt: string,
-  editedAt: string | null,
-  deletedAt: string | null,
-  attachedFile: Omit<IFile, "messageId"> | null
-}
-
 export type Friend = Omit<User, "id" | "email" | "password_hash">;
 
 export type GroupResponse = Omit<Group, "createdAt"> & {createdAt: string};
@@ -27,6 +19,14 @@ export type GroupMemberResponse = Omit<MemberOfGroup, "userId" | "joinedAt"> & {
   user: Friend,
   status: Status,
   joinedAt: string
+}
+
+export type MessageResponse = Omit<Message, "sentAt" | "editedAt" | "deletedAt" | "senderId"> & { 
+  sender: Friend,
+  sentAt: string,
+  editedAt: string | null,
+  deletedAt: string | null,
+  attachedFile: Omit<IFile, "messageId"> | null
 }
 
 export type ChatType<T> = T extends Friend ? {

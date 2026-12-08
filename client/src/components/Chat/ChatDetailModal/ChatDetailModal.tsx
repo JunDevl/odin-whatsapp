@@ -4,7 +4,7 @@ import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { getGroupMembers, socket } from "../../../actions";
 import { format } from "date-fns";
 import type { ComponentProps, RefObject } from "react";
-import type { DmUsers, Friend, UserFriends, UserGroups } from "../../../utils";
+import type { DmUsers, Friend, GroupMemberResponse, UserFriends, UserGroups } from "../../../utils";
 import type { Status } from "@packages/utils";
 
 type GroupDetailsProps = {
@@ -25,17 +25,17 @@ const GroupDetails = ({chat}: GroupDetailsProps) => {
     members.forEach(({user}, i) => {
       socket.on(`status:${user.name}`, (status: Status) => {
         return queryClient.setQueryData(
-          ["user", "friends"], 
-          (prevFriends: {friendUser: Friend, status: Status}[]) => {
-            const updatedFriend = {...prevFriends[i]};
+          ["group_members", group.id], 
+          (prevMembers: GroupMemberResponse[]) => {
+            const updatedMember = {...prevMembers[i]};
 
-            updatedFriend.status = status;
+            updatedMember.status = status;
 
-            const newFriends = [...prevFriends];
+            const newMembers = [...prevMembers];
 
-            newFriends[i] = updatedFriend;
+            newMembers[i] = updatedMember;
 
-            return newFriends;
+            return newMembers;
           }
         )
       })
