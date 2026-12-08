@@ -2,7 +2,7 @@ import "./messageinput.css"
 
 import { useRef, useState, type InputEvent, type KeyboardEvent, type SubmitEvent } from "react";
 import { cn } from "../../../utils";
-import type { DmUsers, MessageResponse, UserFriends, UserGroups } from "../../../utils";
+import type { DmUsers, MessageResponse, UserChatMessages, UserFriends, UserGroups } from "../../../utils";
 import { createMessage } from "../../../actions";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { EntityKind } from "@packages/utils";
@@ -31,10 +31,14 @@ const MessageInput = ({ kind, chat }: Props) => {
     onSuccess: (data, params, result, context) => {
       return queryClient.setQueryData(
         [`${kind}_chats`, isSelectedUser ? chat.user.name : chat!.group.id],
-        (prevMessages: {chat: string, messages: { message: MessageResponse }[] }) => ({
-          chat: prevMessages.chat,
-          messages: [...prevMessages.messages, data]
-        })
+        (prevChatMessages: UserChatMessages) => {
+          const newChatMessages = {...prevChatMessages};
+          const newMessages = [...prevChatMessages.messages, data];
+          
+          newChatMessages.messages = newMessages;
+
+          return newChatMessages;
+        }
       )
     }
   });

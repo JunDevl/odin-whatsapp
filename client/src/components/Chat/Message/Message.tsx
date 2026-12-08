@@ -14,10 +14,11 @@ type Props = {
   chat: UserGroups[number] | DmUsers[number]
   index: number
   onMessageDelete: () => void
+  onMessageEdit: (newContent: string) => Promise<any>
   onSelect?: (selected: boolean) => void
 }
 
-const Message = ({ message, user, chat, index, onMessageDelete, onSelect }: Props) => {
+const Message = ({ message, user, chat, index, onMessageDelete, onMessageEdit, onSelect }: Props) => {
   const checkbox = useRef<HTMLInputElement>(null);
 
   const selectArrowIcon = useRef<SVGSVGElement>(null);
@@ -80,9 +81,19 @@ const Message = ({ message, user, chat, index, onMessageDelete, onSelect }: Prop
         <button type="reset" onClick={() => {messageInfoModal.current!.close()}}>Quit</button>
       </dialog>
       <dialog className="modal edit-message" ref={editMessageModal} id={`edit-message-${index}`}>
-        <input type="text" name="content" id="content" defaultValue={content} />
-        <button type="submit" className="highlight">Edit</button>
-        <button type="reset" onClick={() => {editMessageModal.current!.close()}}>Cancel</button>
+        <form onSubmit={async e => {
+          e.preventDefault();
+
+          const newContent = String(new FormData(e.target as HTMLFormElement).get("content"));
+
+          await onMessageEdit(newContent);
+
+          editMessageModal.current!.close();
+        }}>
+          <input type="text" name="content" id="content" defaultValue={content} />
+          <button type="submit" className="highlight">Edit</button>
+          <button type="reset" onClick={() => {editMessageModal.current!.close()}}>Cancel</button>
+        </form>
       </dialog>
       {isOwn && selectCheckbox}
       <article 

@@ -1,7 +1,7 @@
 import { Outlet } from "react-router";
 import Menu from "./components/Menu/Menu";
 import { DmUsersContext, FriendsContext, GroupsContext, SelectedChatContext } from "./utils";
-import type { DmUsers, Friend, GroupMemberResponse, MessageResponse, SelectedChatID } from "./utils"
+import type { DmUsers, Friend, GroupMemberResponse, MessageResponse, UserChatMessages, SelectedChatID } from "./utils"
 import { useEffect, useState } from "react";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { getUserDmInteractedUsers, getUserFriends, getUserGroups, socket } from "./actions";
@@ -10,9 +10,6 @@ import { ErrorBoundary } from "react-error-boundary";
 import { queryClient } from "./main";
 
 type RecieverChat = {id: string} | {name: string};
-type UserChatMessages = {
-  messages: { message: MessageResponse }[]} 
-    & ({ user: string } | { group: string });
 
 const addMessageToChat = (newMessage: { message: MessageResponse }, reciever: RecieverChat) => {
   const isRecieverGroup = "id" in reciever;
@@ -49,12 +46,12 @@ const addMessageToChat = (newMessage: { message: MessageResponse }, reciever: Re
 
   queryClient.setQueryData(
     [chatQueryKey, !isRecieverGroup ? message.sender.name : reciever.id],
-    (prevMessages: UserChatMessages | undefined) => {
-      if (!prevMessages) return;
+    (prevChatMessages: UserChatMessages | undefined) => {
+      if (!prevChatMessages) return;
 
       const result = {
-        [!isRecieverGroup ? "user" : "group"]: "user" in prevMessages ? message.sender.name : prevMessages.group,
-        messages: [...prevMessages.messages, newMessage]
+        [!isRecieverGroup ? "user" : "group"]: "user" in prevChatMessages ? message.sender.name : prevChatMessages.group,
+        messages: [...prevChatMessages.messages, newMessage]
       }
 
       return result;
@@ -71,14 +68,16 @@ const updateChatMessage = (updatedMessage: { message: MessageResponse }, recieve
 
   return queryClient.setQueryData(
     [chatQueryKey, !isRecieverGroup ? message.sender.name : reciever.id],
-    (prevMessages: UserChatMessages | undefined) => {
-      if (!prevMessages) return;
+    (prevChatMessages: UserChatMessages | undefined) => {
+      if (!prevChatMessages) return;
 
-      const messageIndex = prevMessages.messages.findIndex(message => message.message.id === message.message.id);
+      const messageIndex = prevChatMessages.messages.findIndex(prevMessage => prevMessage.message.id === updatedMessage.message.id);
 
-      const newMessages = {...prevMessages};
+      const newChatMessages = {...prevChatMessages};
+      const newMessages = [...newChatMessages.messages];
 
-      newMessages.messages[messageIndex] = updatedMessage;
+      newChatMessages.messages = newMessages;
+      newChatMessages.messages[messageIndex] = updatedMessage;
 
       return newMessages;
     }
@@ -91,14 +90,16 @@ const removeChatMessage = (messageID: string, reciever: RecieverChat) => {
 
   return queryClient.setQueryData(
     [chatQueryKey, !isRecieverGroup ? reciever.name : reciever.id],
-    (prevMessages: UserChatMessages | undefined) => {
-      if (!prevMessages) return;
+    (prevChatMessages: UserChatMessages | undefined) => {
+      if (!prevChatMessages) return;
 
-      const messageIndex = prevMessages.messages.findIndex(message => message.message.id === messageID);
+      const messageIndex = prevChatMessages.messages.findIndex(message => message.message.id === messageID);
 
-      const newMessages = {...prevMessages};
+      const newChatMessages = {...prevChatMessages};
+      const newMessages = [...newChatMessages.messages];
 
-      newMessages.messages.splice(messageIndex, 1);
+      newChatMessages.messages = newMessages;
+      newChatMessages.messages.splice(messageIndex, 1);
 
       return newMessages;
     }

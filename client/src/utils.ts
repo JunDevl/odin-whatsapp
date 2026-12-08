@@ -38,6 +38,10 @@ export type ChatType<T> = T extends Friend ? {
   lastMessage: MessageResponse
 }
 
+export type UserChatMessages = {
+  messages: { message: MessageResponse }[]} 
+    & ({ user: string } | { group: string });
+
 import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 
