@@ -15,7 +15,7 @@ const user = await getLoggedUser();
 const routes: RouteObject[] = [
   {
     index: true,
-    element: <Navigate to={user ? `/chat/priv` : `/auth`} replace/>
+    element: <Navigate to={user ? `/chat/dms` : `/auth`} replace/>
   },
   {
     path: "/auth",
@@ -26,15 +26,15 @@ const routes: RouteObject[] = [
     element: <App/>,
     children: [
       {
-        path: "priv",
+        path: "dms",
         element: <Conversations/>
       },
       {
-        path: "group",
+        path: "groups",
         element: <Groups/>
       },
       {
-        path: "group/join/:groupID",
+        path: "groups/join/:groupID",
         element: <Groups/>
       },
       {

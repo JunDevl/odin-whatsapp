@@ -3,6 +3,7 @@ import { addFriend, createGroup, getUserFriends, getUserGroups } from "../../act
 import { useQueryClient } from "@tanstack/react-query";
 import type { EntityKind } from "@packages/utils";
 import { cn } from "../../utils";
+import { userFriendsQueryOptions, userGroupsQueryOptions } from "../../query-options";
 
 type Props = {
   kind: EntityKind,
@@ -23,17 +24,11 @@ const NewChatModal = ({ kind, className, ...props }: Props) => {
     if (kind === "user") {
       await addFriend(String(formData.get("name")));
 
-      await queryClient.fetchQuery({
-        queryKey: ["user", "friends"],
-        queryFn: () => getUserFriends()
-      });
+      await queryClient.fetchQuery(userFriendsQueryOptions);
     } else {
       await createGroup(String(formData.get("name")), String(formData.get("description")))
 
-      await queryClient.fetchQuery({
-        queryKey: ["user", "groups"],
-        queryFn: () => getUserGroups()
-      });
+      await queryClient.fetchQuery(userGroupsQueryOptions);
     }
 
     modal.current!.close();

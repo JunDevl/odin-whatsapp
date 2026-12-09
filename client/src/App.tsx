@@ -8,13 +8,14 @@ import { getUserDmInteractedUsers, getUserFriends, getUserGroups, socket } from 
 import type { Status } from "@packages/utils";
 import { ErrorBoundary } from "react-error-boundary";
 import { queryClient } from "./main";
+import { chatMessagesQueryOptions, userDmsQueryOptions, userFriendsQueryOptions, userGroupsQueryOptions } from "./query-options";
 
 type RecieverChat = {id: string} | {name: string};
 
 const addMessageToChat = (newMessage: { message: MessageResponse }, reciever: RecieverChat) => {
   const isRecieverGroup = "id" in reciever;
   const {message} = newMessage;
-  const chatQueryKey = `${!isRecieverGroup ? "user" : "group"}_chats`;
+  const kind = !isRecieverGroup ? "user" : "group";
 
   const notifyUser = () => {
     if (Notification.permission === "granted") 
@@ -28,7 +29,7 @@ const addMessageToChat = (newMessage: { message: MessageResponse }, reciever: Re
     
   }
 
-  const dms: DmUsers = queryClient.getQueryData(["user", "dms"])!;
+  const dms: DmUsers = queryClient.getQueryData(userDmsQueryOptions.queryKey)!;
 
   if (!dms.find(({user}) => user.name === message.sender.name)) {
     // queryClient.setQueryData(
@@ -38,15 +39,12 @@ const addMessageToChat = (newMessage: { message: MessageResponse }, reciever: Re
     //   }
     // )
 
-    queryClient.fetchQuery({
-      queryKey: ["user", "dms"],
-      queryFn: () => getUserDmInteractedUsers(),
-    })
+    queryClient.fetchQuery(userDmsQueryOptions)
   }
 
   queryClient.setQueryData(
-    [chatQueryKey, !isRecieverGroup ? message.sender.name : reciever.id],
-    (prevChatMessages: UserChatMessages | undefined) => {
+    chatMessagesQueryOptions(kind, !isRecieverGroup ? message.sender.name : reciever.id).queryKey,
+    (prevChatMessages) => {
       if (!prevChatMessages) return;
 
       const result = {
@@ -64,16 +62,16 @@ const addMessageToChat = (newMessage: { message: MessageResponse }, reciever: Re
 const updateChatMessage = (updatedMessage: { message: MessageResponse }, reciever: RecieverChat) => {
   const isRecieverGroup = "id" in reciever;
   const {message} = updatedMessage;
-  const chatQueryKey = `${!isRecieverGroup ? "user" : "group"}_chats`;
+  const kind = !isRecieverGroup ? "user" : "group";
 
   return queryClient.setQueryData(
-    [chatQueryKey, !isRecieverGroup ? message.sender.name : reciever.id],
-    (prevChatMessages: UserChatMessages | undefined) => {
+    chatMessagesQueryOptions(kind, !isRecieverGroup ? message.sender.name : reciever.id).queryKey,
+    (prevChatMessages) => {
       if (!prevChatMessages) return;
 
       const messageIndex = prevChatMessages.messages.findIndex(prevMessage => prevMessage.message.id === updatedMessage.message.id);
 
-      const newChatMessages = {...prevChatMessages};
+      const newChatMessages: UserChatMessages = {...prevChatMessages};
       const newMessages = [...newChatMessages.messages];
 
       newChatMessages.messages = newMessages;
@@ -86,16 +84,16 @@ const updateChatMessage = (updatedMessage: { message: MessageResponse }, recieve
 
 const removeChatMessage = (messageID: string, reciever: RecieverChat) => {
   const isRecieverGroup = "id" in reciever;
-  const chatQueryKey = `${!isRecieverGroup ? "user" : "group"}_chats`;
+  const kind = !isRecieverGroup ? "user" : "group";
 
   return queryClient.setQueryData(
-    [chatQueryKey, !isRecieverGroup ? reciever.name : reciever.id],
-    (prevChatMessages: UserChatMessages | undefined) => {
+    chatMessagesQueryOptions(kind, !isRecieverGroup ? reciever.name : reciever.id).queryKey,
+    (prevChatMessages) => {
       if (!prevChatMessages) return;
 
       const messageIndex = prevChatMessages.messages.findIndex(message => message.message.id === messageID);
 
-      const newChatMessages = {...prevChatMessages};
+      const newChatMessages: UserChatMessages = {...prevChatMessages};
       const newMessages = [...newChatMessages.messages];
 
       newChatMessages.messages = newMessages;
@@ -142,23 +140,11 @@ const App = () => {
   const [selectedChatID, setSelectedChatID] = useState<SelectedChatID | null>(null);
   const selectedChatState = {selectedChatID, setSelectedChatID};
 
-  const groups = useSuspenseQuery({
-    queryKey: ["user", "groups"],
-    queryFn: () => getUserGroups(),
-    staleTime: Infinity
-  });
+  const groups = useSuspenseQuery(userGroupsQueryOptions);
 
-  const dmUsers = useSuspenseQuery({
-    queryKey: ["user", "dms"],
-    queryFn: () => getUserDmInteractedUsers(),
-    staleTime: Infinity
-  });
+  const dmUsers = useSuspenseQuery(userDmsQueryOptions);
 
-  const friends = useSuspenseQuery({
-    queryKey: ["user", "friends"],
-    queryFn: () => getUserFriends(),
-    staleTime: Infinity
-  });
+  const friends = useSuspenseQuery(userFriendsQueryOptions);
 
   useEffect(() => {
     if (dmUsers.error) return;
@@ -168,8 +154,10 @@ const App = () => {
     data.forEach(({user}, i) => {
       socket.on(`status:${user.name}`, (status: Status) => {
         return queryClient.setQueryData(
-          ["user", "dms"], 
-          (prevUsers: {user: Friend, status: Status}[]) => {
+          userDmsQueryOptions.queryKey, 
+          (prevUsers) => {
+            if (!prevUsers) return;
+
             const newUsers = [...prevUsers];
 
             const newUser = {...prevUsers[i]};
@@ -196,7 +184,7 @@ const App = () => {
 
     // const {data} = groups;
 
-    // //TODO: implement this in the server-side as well
+    // //TODO: IMPLEMENT THIS IN THE GROUP CHAT COMPONENT!
 
     // data.forEach(({group}, i) => {
     //   socket.on(

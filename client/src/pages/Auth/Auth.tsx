@@ -20,7 +20,7 @@ const Auth = (props: Props) => {
 
     if (response instanceof PromiseError) throw new Error(response.error);
 
-    navigate("/chat/priv");
+    navigate("/chat/dms");
   }
 
   return (

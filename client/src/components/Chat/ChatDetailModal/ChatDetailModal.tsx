@@ -6,6 +6,7 @@ import { format } from "date-fns";
 import type { ComponentProps, RefObject } from "react";
 import type { DmUsers, Friend, GroupMemberResponse, UserFriends, UserGroups } from "../../../utils";
 import type { Status } from "@packages/utils";
+import { groupMembersQueryOptions } from "../../../query-options";
 
 type GroupDetailsProps = {
   chat: UserGroups[number]
@@ -16,17 +17,16 @@ const GroupDetails = ({chat}: GroupDetailsProps) => {
 
   const {group} = chat;
 
-  const {data: members} = useSuspenseQuery({
-    queryKey: ["group_members", group.id],
-    queryFn: () => getGroupMembers(group.id)
-  })
+  const {data: members} = useSuspenseQuery(groupMembersQueryOptions(group.id))
 
   useEffect(() => {
     members.forEach(({user}, i) => {
       socket.on(`status:${user.name}`, (status: Status) => {
         return queryClient.setQueryData(
-          ["group_members", group.id], 
-          (prevMembers: GroupMemberResponse[]) => {
+          groupMembersQueryOptions(group.id).queryKey, 
+          (prevMembers) => {
+            if (!prevMembers) return;
+
             const updatedMember = {...prevMembers[i]};
 
             updatedMember.status = status;

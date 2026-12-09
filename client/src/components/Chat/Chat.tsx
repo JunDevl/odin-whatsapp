@@ -12,6 +12,7 @@ import UnselectedChat from "../UnselectedChat/UnselectedChat";
 import type { DmUsers, Friend, GroupResponse, MessageResponse, UserChatMessages, UserFriends, UserGroups } from "../../utils";
 import type { EntityKind, Status } from "@packages/utils";
 import { deleteMesssages } from "../../actions";
+import { chatMessagesQueryOptions, loggedUserQueryOptions } from "../../query-options";
 
 type Props<T extends EntityKind> = T extends "user" ? {
   kind: T
@@ -24,18 +25,11 @@ type Props<T extends EntityKind> = T extends "user" ? {
 const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
   if (!selectedChat) return <UnselectedChat kind={kind}/>
 
-  const {data: user} = useSuspenseQuery({
-    queryKey: ["user"],
-    queryFn: () => getLoggedUser()
-  })
+  const {data: user} = useSuspenseQuery(loggedUserQueryOptions)
   
   const isUserChat = "user" in selectedChat;
 
-  const {data: chatMessages, error} = useSuspenseQuery({
-    queryKey: [`${kind}_chats`, isUserChat ? selectedChat.user.name : selectedChat.group.id],
-    queryFn: () => getMessagesFromChat(kind, isUserChat ? selectedChat.user.name : selectedChat.group.id),
-    staleTime: Infinity
-  })
+  const {data: chatMessages, error} = useSuspenseQuery(chatMessagesQueryOptions(kind, isUserChat ? selectedChat.user.name : selectedChat.group.id))
 
   const queryClient = useQueryClient();
 
@@ -54,9 +48,11 @@ const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
     const deletedMessages = await deleteMesssages(messagesIds, "user" in selectedChat ? {name: selectedChat.user.name} : {id: selectedChat.group.id});
 
     queryClient.setQueryData(
-      [`${kind}_chats`, "user" in selectedChat ? selectedChat.user.name : selectedChat.group.id],
-      (prevChatMessages: UserChatMessages) => {
-        const newChatMessages = {...prevChatMessages};
+      chatMessagesQueryOptions(kind, "user" in selectedChat ? selectedChat.user.name : selectedChat.group.id).queryKey,
+      (prevChatMessages) => {
+        if (!prevChatMessages) return;
+
+        const newChatMessages: UserChatMessages = {...prevChatMessages};
         const newMessages = [...newChatMessages.messages];
 
         for (const [i, deletedMessage] of deletedMessages.entries()) newMessages[i] = { message: deletedMessage }
@@ -80,9 +76,11 @@ const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
     const deletedSingleMessage = deletedMessages[0]!;
 
     queryClient.setQueryData(
-      [`${kind}_chats`, isUserSelected ? chat.user.name : chat.group.id],
-      (prevChatMessages: UserChatMessages) => {
-        const newChatMessages = {...prevChatMessages};
+      chatMessagesQueryOptions(kind, isUserSelected ? chat.user.name : chat.group.id).queryKey,
+      (prevChatMessages) => {
+        if (!prevChatMessages) return;
+
+        const newChatMessages: UserChatMessages = {...prevChatMessages};
         const newMessages = [...prevChatMessages.messages];
 
         newMessages[messageIndex] = { message: deletedSingleMessage };
@@ -105,9 +103,11 @@ const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
     const editedMessage = await editMessage(message.id, newContent, "user" in chat ? {name: chat.user.name} : {id: chat.group.id})
 
     queryClient.setQueryData(
-      [`${kind}_chats`, isUserSelected ? chat.user.name : chat.group.id],
-      (prevChatMessages: UserChatMessages) => {
-        const newChatMessages = {...prevChatMessages};
+      chatMessagesQueryOptions(kind, isUserSelected ? chat.user.name : chat.group.id).queryKey,
+      (prevChatMessages) => {
+        if (!prevChatMessages) return;
+
+        const newChatMessages: UserChatMessages = {...prevChatMessages};
         const newMessages = [...prevChatMessages.messages];
 
         newMessages[messageIndex] = editedMessage;
@@ -119,18 +119,22 @@ const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
     )
   }
 
-  Array.from(selectedMessagesIndex).map(i => {
-    const {message} = messages[i];
+  for (const index of Array.from(selectedMessagesIndex)) {
+    const messageObj = messages[index];
 
-    selectedMessages.set(i, message);
+    if (!messageObj) break;
+
+    const {message} = messageObj;
+
+    selectedMessages.set(index, message);
     if (!(message.sender.name === user?.name)) selectedMessagesHasThirdParty = true;
-  })
+  }
 
   useEffect(() => {
     for (const index of selectedMessagesIndex) {
-      // TODO: a bug occurs when the selected chat state changes to a chat that has less messages than the biggest index selected message (the aray overflows)
+      const checkbox: HTMLInputElement | null = document.querySelector(`input#select-button${index}`);
 
-      const checkbox = document.querySelector(`#select-button${index}`) as HTMLInputElement;
+      if (!checkbox) break;
 
       checkbox.checked = false;
     }

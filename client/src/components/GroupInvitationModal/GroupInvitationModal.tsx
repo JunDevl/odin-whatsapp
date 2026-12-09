@@ -4,6 +4,7 @@ import { useNavigate, useParams } from "react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { getInvitingGroup, getUserGroups, joinGroup } from "../../actions";
 import { ErrorBoundary } from "react-error-boundary";
+import { invitingGroupQueryOptions, userGroupsQueryOptions } from "../../query-options";
 
 type Props = {
   ref: RefObject<HTMLDialogElement | null>
@@ -14,10 +15,7 @@ const GroupInvitationModal = ({className, ...props}: Props) => {
 
   const joinGroupID = params.groupID!;
 
-  const {data: group, error} = useSuspenseQuery({
-    queryKey: ["join_group"],
-    queryFn: () => getInvitingGroup(joinGroupID)
-  })
+  const {data: group, error} = useSuspenseQuery(invitingGroupQueryOptions(joinGroupID))
 
   const navigate = useNavigate();
   const modal = props.ref;
@@ -44,12 +42,9 @@ const GroupInvitationModal = ({className, ...props}: Props) => {
               onClick={async () => {
                 const joined = await joinGroup(group.id);
 
-                await queryClient.fetchQuery({
-                  queryKey: ["user", "groups"],
-                  queryFn: () => getUserGroups()
-                })
+                await queryClient.fetchQuery(userGroupsQueryOptions)
 
-                navigate("/chat/group");
+                navigate("/chat/groups");
               }}
               className="button bg-primary-500 hover:bg-primary-600 active:bg-primary-400"
             >
@@ -58,7 +53,7 @@ const GroupInvitationModal = ({className, ...props}: Props) => {
             <button 
               onClick={() => {
                 modal.current!.close();
-                navigate("/chat/group");
+                navigate("/chat/groups");
               }}
               className="button"
             >

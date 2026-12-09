@@ -8,6 +8,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { EntityKind } from "@packages/utils";
 import { ContextMenu, MenuItem } from "../../ContextMenu/ContextMenu";
 import type { File as IFile } from "@types";
+import { chatMessagesQueryOptions } from "../../../query-options";
 
 type Props = {
   kind: EntityKind
@@ -30,9 +31,11 @@ const MessageInput = ({ kind, chat }: Props) => {
     mutationFn: ({content, chat, attachment}: {content: string, chat: {name: string} | {id: string}, attachment: File | null}) => createMessage(content, chat, attachment),
     onSuccess: (data, params, result, context) => {
       return queryClient.setQueryData(
-        [`${kind}_chats`, isSelectedUser ? chat.user.name : chat!.group.id],
-        (prevChatMessages: UserChatMessages) => {
-          const newChatMessages = {...prevChatMessages};
+        chatMessagesQueryOptions(kind, isSelectedUser ? chat.user.name : chat!.group.id).queryKey,
+        (prevChatMessages) => {
+          if (!prevChatMessages) return;
+
+          const newChatMessages: UserChatMessages = {...prevChatMessages};
           const newMessages = [...prevChatMessages.messages, data];
           
           newChatMessages.messages = newMessages;

@@ -3,14 +3,12 @@ import { editUserData, getLoggedUser, logoutUser } from "../../actions";
 import { useNavigate } from "react-router";
 import { useRef, useState } from "react";
 import { handleError, PromiseError } from "@packages/utils";
+import { loggedUserQueryOptions } from "../../query-options";
 
 type Props = {}
 
 const Profile = (props: Props) => {
-  const { data: user } = useSuspenseQuery({
-    queryKey: ["user"],
-    queryFn: () => getLoggedUser()
-  })
+  const { data: user } = useSuspenseQuery(loggedUserQueryOptions)
 
   if (!user) throw new Error("Current logged in user hans't been queried.");
 
