@@ -24,29 +24,40 @@ const ChatItem = ({ kind, selected, chat, className, ...props }: Props) => {
   return (
     <li 
       {...props}
-      className={cn(`chat-item ${kind} relative hover:bg-dark-300 cursor-pointer data-[selected=true]:bg-dark-300 py-2 rounded-md flex items-center justify-center gap-2`, className)} 
+      className={cn(`chat-item ${kind} relative hover:bg-dark-300 cursor-pointer data-[selected=true]:bg-dark-300 py-2 rounded-md flex gap-3 pl-4`, className)} 
       data-selected={selected}
       onMouseEnter={() => setHovering(true)}
       onMouseLeave={() => setHovering(false)}
     >
-      {!isGroup && 
-        <span 
-          className={cn(
-            `block size-2 rounded-full`, 
-            (chat && "status" in chat) 
-            && chat.status === "online" ? 
-            "bg-semantic-ok-600" : "bg-dark-200"
-          )}
-        ></span>
-      }
-      {
-        "status" in chat ? 
-        chat.user.profile_name : 
-        chat.group.name
-      }
+      <div className="chat_id flex justify-center items-center gap-8">
+        {!isGroup && 
+          <span 
+            className={cn(
+              `status block size-9 rounded-full`, 
+              (chat && "status" in chat) 
+              && chat.status === "online" ? 
+              "bg-semantic-ok-600" : "bg-dark-200"
+            )}
+          ></span>
+        }
+        <div className="name flex flex-col items-end">
+          {
+            "status" in chat ? 
+            <>
+              <span>
+                {chat.user.profile_name}
+              </span>
+              <span className="text-[0.8rem] text-light-900">
+                @{chat.user.name}
+              </span>
+            </> : 
+            chat.group.name
+          }
+        </div>
+      </div>
       <button 
         popoverTarget={`${id}-chat-menu`}
-        className="chat-menu-arrow absolute right-0 rounded-full select-none size-8 flex justify-center items-center hover:bg-dark-200"
+        className="chat-menu-arrow absolute right-0 rounded-full select-none size-9 flex justify-center items-center hover:bg-dark-200"
         hidden={!hovering && !menuActive}
       >
         <svg className="arrow-icon size-full" xmlns="http://www.w3.org/2000/svg" ref={selectArrowIcon}>

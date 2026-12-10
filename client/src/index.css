@@ -38,7 +38,7 @@
   --color-light-400: oklch(94% .016 var(--hue));
   --color-light-500: oklch(86% .012 var(--hue));
   --color-light-600: oklch(82% .006 var(--hue));
-  --color-light-900: oklch(76% .002 var(--hue));
+  --color-light-900: oklch(50% .002 var(--hue));
 }
 
 :root {
@@ -49,7 +49,19 @@
   --color-semantic-error-500: oklch(40% .3 25);
   --color-semantic-error-600: oklch(32% .25 25);
   --color-semantic-error-700: oklch(25% .2 25);
-  --color-semantic-error-800: oklch(18% .15 25); */
+  --color-semantic-error-800: oklch(18% .15 25);
+
+  --color-dark-200: oklch(38% .011 160);
+  --color-dark-300: oklch(32% .010 160);
+  --color-dark-400: oklch(26% .008 160);
+  --color-dark-500: oklch(22% .006 160);
+  --color-dark-600: oklch(18% .004 160);
+  --color-dark-900: oklch(14% .002 160);
+
+  --color-light-400: oklch(94% .016 160);
+  --color-light-500: oklch(86% .012 160);
+  --color-light-600: oklch(82% .006 160);
+  --color-light-900: oklch(50% .002 160); */
 
   --text: #6b6375;
   --text-h: #08060d;

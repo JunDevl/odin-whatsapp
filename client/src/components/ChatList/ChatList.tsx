@@ -123,10 +123,10 @@ const ChatList = <T extends EntityKind, >({ kind, chats, selectedChat }: Props<T
                       selectedChat?.group.id === chat.group.id)
                     }
                     chat={chat}
-                    onClickCapture={e => {
+                    onClick={e => {
                       const target = e.target as HTMLElement;
 
-                      if (!target.classList.contains("chat-item")) return;
+                      if (target.classList.contains("chat-menu-arrow")) return;
 
                       setSelectedChatID(() => {
                         if ("status" in chat) return { name: chat.user.name };
