@@ -1,22 +1,24 @@
-import { useRef, useState, type SubmitEvent } from "react";
+import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import { createUser, loginUser } from "../../actions";
 import { handleError, PromiseError } from "@packages/utils";
 import { useNavigate } from "react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { loggedUserQueryOptions } from "../../query-options";
 
-type Props = {}
-
-const Auth = (props: Props) => {
+const Auth = () => {
   const form = useRef<HTMLFormElement>(null);
 
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
   const navigate = useNavigate();
+
+  const {data: user} = useSuspenseQuery(loggedUserQueryOptions);
 
   const handleAuth = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     const data = new FormData(form.current!);
 
-    const response = await handleError<any>(authMode == "login" ? loginUser(data) : createUser(data));
+    const response = await handleError(authMode == "login" ? loginUser(data) : createUser(data));
 
     if (response instanceof PromiseError) throw new Error(response.error);
 

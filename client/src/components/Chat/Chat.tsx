@@ -5,42 +5,39 @@ import MessageInput from "./MessageInput/MessageInput";
 import { cn } from "../../utils";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { editMessage, getLoggedUser, getMessagesFromChat } from "../../actions";
+import { editMessage } from "../../actions";
 import { ErrorBoundary } from "react-error-boundary";
 import ChatDetailModal  from "./ChatDetailModal/ChatDetailModal";
-import UnselectedChat from "../UnselectedChat/UnselectedChat";
-import type { DmUsers, Friend, GroupResponse, MessageResponse, UserChatMessages, UserFriends, UserGroups } from "../../utils";
+import type { DmUsers, Friend, GroupResponse, MessageResponse, UserChatMessages, UserGroups } from "../../utils";
 import type { EntityKind, Status } from "@packages/utils";
 import { deleteMesssages } from "../../actions";
 import { chatMessagesQueryOptions, loggedUserQueryOptions } from "../../query-options";
 
 type Props<T extends EntityKind> = T extends "user" ? {
   kind: T
-  selectedChat?: DmUsers[number] | null
+  selectedChat: DmUsers[number]
 } : {
   kind: T
-  selectedChat?: UserGroups[number] | null
+  selectedChat: UserGroups[number]
 }
 
 const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
-  if (!selectedChat) return <UnselectedChat kind={kind}/>
-
-  const {data: user} = useSuspenseQuery(loggedUserQueryOptions)
-  
   const isUserChat = "user" in selectedChat;
 
-  const {data: chatMessages, error} = useSuspenseQuery(chatMessagesQueryOptions(kind, isUserChat ? selectedChat.user.name : selectedChat.group.id))
-
   const queryClient = useQueryClient();
+  const {data: user} = useSuspenseQuery(loggedUserQueryOptions);
 
-  const messages = chatMessages.messages;
+  const {data: {messages}, error} = useSuspenseQuery(chatMessagesQueryOptions(kind, isUserChat ? selectedChat.user.name : selectedChat.group.id));
+
   const details = useRef<HTMLDialogElement>(null);
   const messagesList = useRef<HTMLDivElement>(null);
-  const messagesTools = useRef<HTMLDialogElement>(null);
+  const [messagesTools, setMessagesTools] = useState<HTMLDialogElement | null>(null);
 
   const [selectedMessagesIndex, setSelectedMessagesIndex] = useState<Set<number>>(new Set());
   const selectedMessages = new Map<number, MessageResponse>();
   let selectedMessagesHasThirdParty = false;
+  
+  // if (!selectedChat) return <UnselectedChat kind={kind}/>
 
   const handleMessageDeleteBulk = async () => {
     const messagesIds = Array.from(selectedMessagesIndex).map(i => messages[i].message.id);
@@ -138,7 +135,6 @@ const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
 
       checkbox.checked = false;
     }
-    setSelectedMessagesIndex(new Set());
 
     const list = messagesList.current!;
 
@@ -203,7 +199,6 @@ const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
                 <Message 
                   user={user!} 
                   message={message} 
-                  chat={selectedChat} 
                   index={i} 
                   key={i}
                   onMessageDelete={() => handleSingleMessageDelete(message, i, selectedChat)}
@@ -211,7 +206,7 @@ const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
                   onSelect={s => setSelectedMessagesIndex(sm => {
                     const newSelected = new Set(sm);
 
-                    s ? newSelected.add(i) : newSelected.delete(i);
+                    if (s) {newSelected.add(i)} else {newSelected.delete(i)};
 
                     return newSelected;
                   })}
@@ -225,7 +220,7 @@ const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
         id="messages-tool" 
         open={!!selectedMessagesIndex.size}
         className="bottom-4 rounded-4xl p-1 bg-dark-600"
-        ref={messagesTools}
+        ref={setMessagesTools}
       >
         <div className="relative z-1 flex justify-between gap-1 [&>button]:rounded-full [&>button]:aspect-square [&>button:not(.close-tools):not(.delete)]:hover:bg-dark-400 [&>button>svg]:size-6">
           {!selectedMessagesHasThirdParty && 
@@ -235,7 +230,7 @@ const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
                   <use href="/icons.svg#delete-trash-can"/>
                 </svg>
               </button>
-              {(selectedMessagesIndex.size === 1 || (selectedMessagesIndex.size === 0 && (messagesTools.current && messagesTools.current.hasAttribute("open")))) && 
+              {(selectedMessagesIndex.size === 1 || (selectedMessagesIndex.size === 0 && (messagesTools && messagesTools.hasAttribute("open")))) && 
                 <>
                   <button title="Edit message" onClick={() => {
                     const modal = document.querySelector(`dialog#edit-message-${Array.from(selectedMessagesIndex)[0]}`) as HTMLDialogElement;

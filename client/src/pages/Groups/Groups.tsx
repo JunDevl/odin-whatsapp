@@ -1,43 +1,34 @@
 import { useContext, useEffect, useRef } from "react";
 import Chat from "../../components/Chat/Chat";
 import ChatList from "../../components/ChatList/ChatList";
-import { GroupsContext, SelectedChatContext } from "../../utils";
 import { useParams } from "react-router";
 import GroupInvitationModal from "../../components/GroupInvitationModal/GroupInvitationModal";
+import UnselectedChat from "../../components/UnselectedChat/UnselectedChat";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { userGroupsQueryOptions } from "../../query-options";
+import { SelectedChatContext } from "../../utils";
 
-// const status = "success";
-
-// const joinGroup = {
-//   name: "test",
-//   id: "402d4b0a-a5cf-47ad-b605-3eb7e366699c",
-//   description: null,
-//   createdAt: "2026-09-28"
-// } as GroupResponse
-
-// const error = null;
-
-type Props = {}
-
-const Groups = (props: Props) => {
+const Groups = () => {
   const params = useParams();
 
   const joinGroupID = params.groupID;
 
   const joinGroupModal = useRef<HTMLDialogElement>(null);
 
-  const groups = useContext(GroupsContext)!;
-  const {selectedChatID} = useContext(SelectedChatContext)
+  const {data: groups} = useSuspenseQuery(userGroupsQueryOptions);
 
-  const selectedGroupID = selectedChatID && selectedChatID as {id: string};
+  const {selectedChatID} = useContext(SelectedChatContext);
 
-  const selectedChat = selectedChatID && groups.find(({group}) => group.id === selectedGroupID?.id);
+  const selectedChat = selectedChatID && groups.find(({group}) => ("id" in selectedChatID && group.id === selectedChatID.id));
 
-  useEffect(() => {joinGroupID && joinGroupModal.current!.showModal()}, []);
+  useEffect(() => {
+    if (joinGroupID) joinGroupModal.current!.showModal()
+  }, []);
 
   return (
     <>
       <ChatList kind="group" chats={groups} selectedChat={selectedChat}/>
-      <Chat kind="group" selectedChat={selectedChat}/>
+      {selectedChat ? <Chat kind="group" selectedChat={selectedChat}/> : <UnselectedChat kind="group"/>}
       {params.groupID && <GroupInvitationModal ref={joinGroupModal}/>}
     </>
   )

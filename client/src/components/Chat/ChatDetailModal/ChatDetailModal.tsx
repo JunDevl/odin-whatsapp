@@ -1,10 +1,10 @@
 import { useEffect } from "react";
 import { cn } from "../../../utils";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { getGroupMembers, socket } from "../../../actions";
+import { socket } from "../../../actions";
 import { format } from "date-fns";
 import type { ComponentProps, RefObject } from "react";
-import type { DmUsers, Friend, GroupMemberResponse, UserFriends, UserGroups } from "../../../utils";
+import type { DmUsers, UserGroups } from "../../../utils";
 import type { Status } from "@packages/utils";
 import { groupMembersQueryOptions } from "../../../query-options";
 

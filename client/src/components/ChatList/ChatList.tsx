@@ -1,10 +1,8 @@
 import "./chatlist.css";
-import { Suspense, useContext, useEffect, useRef, useState, type InputEvent } from "react";
-import type { DmUsers, MessageResponse, UserFriends, UserGroups } from "../../utils";
+import { Suspense, useContext, useRef, useState, type InputEvent } from "react";
+import { SelectedChatContext, type DmUsers, type MessageResponse, type UserGroups } from "../../utils";
 import NewChatModal from "../NewChatModal/NewChatModal";
-import { SelectedChatContext } from "../../utils";
 import type { EntityKind } from "@packages/utils";
-import { cn } from "../../utils";
 import ChatItem from "./ChatItem/ChatItem";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -22,6 +20,9 @@ const ChatList = <T extends EntityKind, >({ kind, chats, selectedChat }: Props<T
   const queryClient = useQueryClient();
 
   const [search, setSearch] = useState("");
+  const {setSelectedChatID} = useContext(SelectedChatContext);
+
+  const newChatModal = useRef<HTMLDialogElement>(null);
 
   const sortedChats = chats.sort((chat1, chat2) => {
     type ChatMessages = {
@@ -69,9 +70,6 @@ const ChatList = <T extends EntityKind, >({ kind, chats, selectedChat }: Props<T
 
   const isGroup = kind === "group";
 
-  const {setSelectedChatID} = useContext(SelectedChatContext);
-
-  const newChatModal = useRef<HTMLDialogElement>(null);
   const isUserSelected = selectedChat && "user" in selectedChat!;
   const isGroupSelected = selectedChat && "group" in selectedChat!;
 
@@ -117,7 +115,6 @@ const ChatList = <T extends EntityKind, >({ kind, chats, selectedChat }: Props<T
                   <ChatItem 
                     id={`${kind}-chats`}
                     kind={kind}
-                    index={i}
                     key={i}
                     selected={
                       !!(isUserSelected && !isGroup ? 

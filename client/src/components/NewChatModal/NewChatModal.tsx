@@ -1,5 +1,6 @@
-import { useRef, type ComponentProps, type DetailedHTMLProps, type DialogHTMLAttributes, type RefObject, type SubmitEvent } from "react";
-import { addFriend, createGroup, getUserFriends, getUserGroups } from "../../actions";
+import { useRef } from "react";
+import type { ComponentProps, RefObject, SubmitEvent } from "react";
+import { addFriend, createGroup } from "../../actions";
 import { useQueryClient } from "@tanstack/react-query";
 import type { EntityKind } from "@packages/utils";
 import { cn } from "../../utils";

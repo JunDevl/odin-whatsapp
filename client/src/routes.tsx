@@ -19,7 +19,9 @@ const routes: RouteObject[] = [
   },
   {
     path: "/auth",
-    element: <Auth/>
+    element: <>
+      {user ? <Navigate to="/chat/dms" replace/> : <Auth/>}
+    </>
   },
   {
     path: "/chat",

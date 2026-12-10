@@ -2,9 +2,10 @@ import { Suspense, type ComponentProps, type RefObject } from "react";
 import { cn } from "../../utils";
 import { useNavigate, useParams } from "react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { getInvitingGroup, getUserGroups, joinGroup } from "../../actions";
+import { joinGroup } from "../../actions";
 import { ErrorBoundary } from "react-error-boundary";
 import { invitingGroupQueryOptions, userGroupsQueryOptions } from "../../query-options";
+import { handleError, PromiseError } from "@packages/utils";
 
 type Props = {
   ref: RefObject<HTMLDialogElement | null>
@@ -40,7 +41,9 @@ const GroupInvitationModal = ({className, ...props}: Props) => {
           <div className="buttons flex justify-center">
             <button 
               onClick={async () => {
-                const joined = await joinGroup(group.id);
+                const joined = await handleError(joinGroup(group.id));
+
+                if (joined instanceof PromiseError) throw new Error(joined.error);
 
                 await queryClient.fetchQuery(userGroupsQueryOptions)
 

@@ -1,22 +1,22 @@
 import Chat from "../../components/Chat/Chat";
 import ChatList from "../../components/ChatList/ChatList";
-import { useContext, useEffect } from "react";
-import { DmUsersContext, SelectedChatContext } from "../../utils";
+import UnselectedChat from "../../components/UnselectedChat/UnselectedChat";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { userDmsQueryOptions } from "../../query-options";
+import { useContext } from "react";
+import { SelectedChatContext } from "../../utils";
 
-type Props = {}
+const Conversations = () => {
+  const {data: dmUsers} = useSuspenseQuery(userDmsQueryOptions);
 
-const Conversations = (props: Props) => {
-  const dmUsers = useContext(DmUsersContext)!;
   const {selectedChatID} = useContext(SelectedChatContext);
 
-  const selectedDmUserID = selectedChatID && selectedChatID as {name: string};
-
-  const selectedChat = selectedChatID && dmUsers.find(({user}) => user.name === selectedDmUserID?.name);
+  const selectedChat = selectedChatID && dmUsers.find(({user}) => ("name" in selectedChatID && user.name === selectedChatID.name));
 
   return (
     <>
       <ChatList kind="user" chats={dmUsers} selectedChat={selectedChat}/>
-      <Chat kind="user" selectedChat={selectedChat}/>
+      {selectedChat ? <Chat kind="user" selectedChat={selectedChat}/> : <UnselectedChat kind="user"/>}
     </>
   )
 }

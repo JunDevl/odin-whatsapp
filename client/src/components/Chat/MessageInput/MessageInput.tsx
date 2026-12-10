@@ -2,12 +2,11 @@ import "./messageinput.css"
 
 import { useRef, useState, type InputEvent, type KeyboardEvent, type SubmitEvent } from "react";
 import { cn } from "../../../utils";
-import type { DmUsers, MessageResponse, UserChatMessages, UserFriends, UserGroups } from "../../../utils";
+import type { DmUsers, UserChatMessages, UserGroups } from "../../../utils";
 import { createMessage } from "../../../actions";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { EntityKind } from "@packages/utils";
 import { ContextMenu, MenuItem } from "../../ContextMenu/ContextMenu";
-import type { File as IFile } from "@types";
 import { chatMessagesQueryOptions } from "../../../query-options";
 
 type Props = {
@@ -29,7 +28,7 @@ const MessageInput = ({ kind, chat }: Props) => {
 
   const { mutateAsync: sendMessage } = useMutation({
     mutationFn: ({content, chat, attachment}: {content: string, chat: {name: string} | {id: string}, attachment: File | null}) => createMessage(content, chat, attachment),
-    onSuccess: (data, params, result, context) => {
+    onSuccess: (data) => {
       return queryClient.setQueryData(
         chatMessagesQueryOptions(kind, isSelectedUser ? chat.user.name : chat!.group.id).queryKey,
         (prevChatMessages) => {
@@ -53,7 +52,7 @@ const MessageInput = ({ kind, chat }: Props) => {
     const reciever = chat;
     const messageFile = attachment;
 
-    const createdMessage = await sendMessage({content: messageContent, chat: "user" in reciever ? {name: reciever.user.name} : {id: reciever.group.id}, attachment: messageFile});
+    await sendMessage({content: messageContent, chat: "user" in reciever ? {name: reciever.user.name} : {id: reciever.group.id}, attachment: messageFile});
 
     // No good UX whatsoever of optimistic updates so that messages are immediatelly sent in the UI... Sorry.
 

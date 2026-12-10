@@ -1,10 +1,8 @@
 import { Link, useLocation } from "react-router";
-import { useContext } from "react";
 import { cn, SelectedChatContext } from "../../utils";
+import { useContext } from "react";
 
-type Props = {}
-
-const Menu = (props: Props) => {
+const Menu = () => {
   const location = useLocation();
 
   const selectedMenu = location.pathname.split("/")[2];

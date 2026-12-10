@@ -2,17 +2,16 @@ import "./chatitem.css";
 
 import type { EntityKind } from "@packages/utils";
 import { cn, type DmUsers, type UserGroups } from "../../../utils";
-import { useEffect, useRef, useState, type ComponentProps } from "react";
+import { useRef, useState, type ComponentProps } from "react";
 import { ContextMenu, MenuItem } from "../../ContextMenu/ContextMenu";
 
 type Props = {
   kind: EntityKind
-  index: number
   selected: boolean
   chat: DmUsers[number] | UserGroups[number]
 } & ComponentProps<"li">
 
-const ChatItem = ({ kind, index, selected, chat, className, ...props }: Props) => {
+const ChatItem = ({ kind, selected, chat, className, ...props }: Props) => {
   const id = "user" in chat ? chat.user.name : chat.group.id;
 
   const isGroup = kind === "group";
@@ -59,7 +58,7 @@ const ChatItem = ({ kind, index, selected, chat, className, ...props }: Props) =
         className="chat-menu [&>ul>li>button]:bg-dark-500 [&>ul>li>button:not(.delete)]:hover:bg-dark-600"
         ref={chatContextMenu}
         onToggle={(e) => setMenuActive(e.newState === "open" ? true : false)}
-        onBeforeToggle={(e) => {
+        onBeforeToggle={() => {
           selectArrowIcon.current!.classList.toggle("open");
         }}
       >

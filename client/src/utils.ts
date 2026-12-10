@@ -66,10 +66,3 @@ export const SelectedChatContext = createContext<{
   selectedChatID: null,
   setSelectedChatID: () => {}
 });
-
-export const FriendsContext = createContext<UserFriends | null>(null);
-
-export const DmUsersContext = createContext<DmUsers | null>(null);
-
-export const GroupsContext = createContext<UserGroups | null>(null);
-

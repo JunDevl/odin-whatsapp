@@ -1,10 +1,10 @@
 import { Outlet } from "react-router";
 import Menu from "./components/Menu/Menu";
-import { DmUsersContext, FriendsContext, GroupsContext, SelectedChatContext } from "./utils";
-import type { DmUsers, Friend, GroupMemberResponse, MessageResponse, UserChatMessages, SelectedChatID } from "./utils"
+import { SelectedChatContext } from "./utils";
+import type { DmUsers, MessageResponse, UserChatMessages, SelectedChatID } from "./utils"
 import { useEffect, useState } from "react";
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { getUserDmInteractedUsers, getUserFriends, getUserGroups, socket } from "./actions";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { socket } from "./actions";
 import type { Status } from "@packages/utils";
 import { ErrorBoundary } from "react-error-boundary";
 import { queryClient } from "./main";
@@ -233,13 +233,7 @@ const App = () => {
       <Menu/>
       <div className="flex flex-1 gap-2 bg-dark-500 *:rounded-2xl py-1 [&>*:not(dialog)]:bg-dark-400" id="page">
         <ErrorBoundary fallback={<p>An error ocurred.</p>}>
-          <FriendsContext value={friends.data}>
-            <DmUsersContext value={dmUsers.data}>
-              <GroupsContext value={groups.data}>
-                <Outlet/>
-              </GroupsContext>
-            </DmUsersContext>
-          </FriendsContext>
+          <Outlet/>
         </ErrorBoundary>
       </div>
     </SelectedChatContext>

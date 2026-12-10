@@ -67,7 +67,7 @@ export const loginUser = async (formData: FormData) => {
 
   const {username} = await userResponse.json() as {username: string};
 
-  const ack = await socket.emitWithAck("login", username);
+  await socket.emitWithAck("login", username);
 
   return userResponse.statusText;
 }
@@ -85,7 +85,7 @@ export const logoutUser = async () => {
 
   const {username} = await logoutResponse.json() as {username: string};
 
-  const ack = await socket.emitWithAck("logout", username);
+  socket.emitWithAck("logout", username);
 
   return logoutResponse.statusText;
 }
@@ -206,9 +206,6 @@ export const getGroupMembers = async (id: string) => {
 }
 
 export const getMessagesFromChat = async (chatKind: EntityKind, chatIdentification: string) => {
-  type DerivedUnionObject<T extends string = EntityKind> =
-    T extends string ? { [K in T]: string } : never;
-
   const result = {
     [chatKind]: chatIdentification,
     messages: [] as { message: MessageResponse }[]
@@ -290,6 +287,8 @@ export const leaveGroup = async (id: string) => {
 
 // WEBSOCKET ACTIONS BELOW
 
+type WSAckResponse<T> = { data: T } | { data: null, error: any };
+
 export const createMessage = async (content: string, chat: {name: string} | {id: string}, attachment: File | null) => {
   const isUser = "name" in chat;
 
@@ -300,17 +299,13 @@ export const createMessage = async (content: string, chat: {name: string} | {id:
     [isUser ? "name" : "id"]: isUser ? chat.name : chat.id
   } as const;
 
-  let createdMessage: {data: { message: MessageResponse } } | {data: null, error: any};
-
-  try {
-    createdMessage = await socket.emitWithAck(
-      "createMessage", 
-      content, 
-      reciever, 
-      attachment && {fileName: attachment.name, sizeBytes: attachment.size}, 
-      attachment
-    );
-  } catch (e) {throw new Error(e as any)}
+  const createdMessage: WSAckResponse<{ message: MessageResponse }> = await socket.emitWithAck(
+    "createMessage", 
+    content, 
+    reciever, 
+    attachment && {fileName: attachment.name, sizeBytes: attachment.size},
+    attachment
+  )
 
   if ("error" in createdMessage) throw new Error(createdMessage.error);
 
@@ -329,10 +324,7 @@ export const editMessage = async (id: string, content: string, chat: {name: stri
     [isUser ? "name" : "id"]: isUser ? chat.name : chat.id
   } as const;
   
-  let editedMessage: {data: { message: MessageResponse } } | {data: null, error: any};
-
-  try {editedMessage = await socket.emitWithAck("editMessage", id, content, reciever)} 
-  catch (e) {throw new Error(e as any)}
+  const editedMessage: WSAckResponse<{ message: MessageResponse }> = await socket.emitWithAck("editMessage", id, content, reciever);
 
   if ("error" in editedMessage) throw new Error(editedMessage.error);
 
@@ -351,10 +343,7 @@ export const deleteMesssages = async (ids: string[], chat: {name: string} | {id:
     [isUser ? "name" : "id"]: isUser ? chat.name : chat.id
   } as const;
 
-  let deletedMessages: {data: MessageResponse[] } | {data: null, error: any};
-
-  try {deletedMessages = await socket.emitWithAck("deleteMessages", ids, reciever)} 
-  catch (e) {throw new Error(e as any)}
+  const deletedMessages: WSAckResponse<MessageResponse[]> = await socket.emitWithAck("deleteMessages", ids, reciever);
 
   if ("error" in deletedMessages) throw new Error(deletedMessages.error);
 

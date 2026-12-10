@@ -1,25 +1,23 @@
 import "./message.css";
 
-import type { MessageResponse, LoggedUserResponse, UserFriends, UserGroups, DmUsers } from "../../../utils";
+import type { MessageResponse, LoggedUserResponse } from "../../../utils";
 import { cn } from "../../../utils";
 import { format } from "date-fns";
 import { useRef, useState,  } from "react";
-import { deleteMesssages, getMessageFileAttachment } from "../../../actions";
-import { useQueryClient } from "@tanstack/react-query";
+import { getMessageFileAttachment } from "../../../actions";
 import { ContextMenu, MenuItem } from "../../ContextMenu/ContextMenu";
 
 type Props = {
   message: MessageResponse
   user: LoggedUserResponse
-  chat: UserGroups[number] | DmUsers[number]
   index: number
   onMessageDelete: () => void
   onMessageEdit: (newContent: string) => Promise<any>
   onSelect?: (selected: boolean) => void
 }
 
-const Message = ({ message, user, chat, index, onMessageDelete, onMessageEdit, onSelect }: Props) => {
-  const checkbox = useRef<HTMLInputElement>(null);
+const Message = ({ message, user, index, onMessageDelete, onMessageEdit, onSelect }: Props) => {
+  const [checkbox, setCheckbox] = useState<HTMLInputElement | null>(null);
 
   const selectArrowIcon = useRef<SVGSVGElement>(null);
   const messageContextMenu = useRef<HTMLDivElement>(null);
@@ -36,7 +34,7 @@ const Message = ({ message, user, chat, index, onMessageDelete, onMessageEdit, o
 
   const isOwn = user.name === sender.name;
 
-  const selectCheckbox = <input type="checkbox" name="select" className="select-message" id={`select-button${index}`} hidden={!(hovering === "row") && !(checkbox.current && checkbox.current.checked)} ref={checkbox}/>;
+  const selectCheckbox = <input type="checkbox" name="select" className="select-message" id={`select-button${index}`} hidden={!(hovering === "row") && !(checkbox && checkbox.checked)} ref={setCheckbox}/>;
 
   const handleFileDownload = async () => {
     if (!attachedFile) return;
@@ -67,10 +65,12 @@ const Message = ({ message, user, chat, index, onMessageDelete, onMessageEdit, o
       onMouseEnter={() => setHovering("row")}
       onMouseLeave={() => setHovering(null)}
       onClick={(e) => {
-        if (hovering === "row" && e.target !== checkbox.current && e.shiftKey) 
-          checkbox.current!.checked = !checkbox.current!.checked;
+        if (!checkbox) return;
 
-        onSelect!(checkbox.current!.checked);
+        if (hovering === "row" && e.target !== checkbox && e.shiftKey) 
+          checkbox.setAttribute("checked", String(!checkbox.checked));
+
+        onSelect!(checkbox.checked);
       }}
       ref={messageElement}
     >
