@@ -3,13 +3,15 @@
 }
 
 .chat-menu-arrow {
+  inset: auto;
+  margin: 0;
   border-radius: 100vw;
   anchor-name: --chat-menu-arrow;
 }
 
 svg.arrow-icon {
   color: currentColor;
-  transition: all 200ms;
+  /* transition: all 200ms; */
 
   &.open {
     transform: rotate(90deg);

@@ -1,4 +1,4 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { editUserData, logoutUser } from "../../actions";
 import { useNavigate } from "react-router";
 import { useRef, useState } from "react";
@@ -6,6 +6,8 @@ import { handleError, PromiseError } from "@packages/utils";
 import { loggedUserQueryOptions } from "../../query-options";
 
 const Profile = () => {
+  const queryClient = useQueryClient();
+
   const { data: user } = useSuspenseQuery(loggedUserQueryOptions)
 
   if (!user) throw new Error("Current logged in user hans't been queried.");
@@ -91,6 +93,8 @@ const Profile = () => {
               const logout = await handleError(logoutUser());
 
               if (logout instanceof PromiseError) throw new Error(logout.error);
+
+              queryClient.setQueryData(loggedUserQueryOptions.queryKey, null);
 
               return navigate("/auth");
             }}

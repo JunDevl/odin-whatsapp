@@ -135,8 +135,6 @@ socket.on(
 )
 
 const App = () => {
-  // const queryClient = useQueryClient();
-
   const [selectedChatID, setSelectedChatID] = useState<SelectedChatID | null>(null);
   const selectedChatState = {selectedChatID, setSelectedChatID};
 

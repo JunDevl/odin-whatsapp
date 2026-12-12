@@ -1,4 +1,4 @@
-import { Navigate, type RouteObject } from "react-router";
+import type { RouteObject } from "react-router";
 import App from "./App";
 import PageNotFound from "./pages/PageNotFound/PageNotFound";
 import Conversations from "./pages/Conversations/Conversations";
@@ -6,22 +6,17 @@ import Groups from "./pages/Groups/Groups";
 import Profile from "./pages/Profile/Profile";
 import Auth from "./pages/Auth/Auth";
 
-// import { queryClient } from "./main";
-import { getLoggedUser } from "./actions";
 import { ErrorBoundary } from "react-error-boundary";
-
-const user = await getLoggedUser();
+import RootRoute from "./pages/RootRoute/RootRoute";
 
 const routes: RouteObject[] = [
   {
     index: true,
-    element: <Navigate to={user ? `/chat/dms` : `/auth`} replace/>
+    element: <RootRoute/>
   },
   {
     path: "/auth",
-    element: <>
-      {user ? <Navigate to="/chat/dms" replace/> : <Auth/>}
-    </>
+    element: <Auth/>
   },
   {
     path: "/chat",

@@ -7,6 +7,8 @@ export const socket = io(`${import.meta.env["PROD"] ? "wss" : "ws"}://${import.m
   transports: ["websocket"]
 });
 
+type WSAckResponse<T> = { data: T } | { data: null, error: any };
+
 const ORIGIN_API_URL = `${import.meta.env["PROD"] ? "https" : "http"}://${import.meta.env["VITE_SERVER_PATH"]}/api`
 
 // REST API ACTIONS BELOW
@@ -60,16 +62,13 @@ export const loginUser = async (formData: FormData) => {
     body: JSON.stringify(data)
   });
 
-  if (!userResponse.ok) {
-    if (userResponse.status === 404 || userResponse.status === 401) return await userResponse.text();
-    throw new Error(await userResponse.text());
-  }
+  if (!userResponse.ok) throw new Error(await userResponse.text()); //TODO: fix this so it displays the error to the user
 
   const {username} = await userResponse.json() as {username: string};
 
-  await socket.emitWithAck("login", username);
+  const ok = await socket.emitWithAck("login", username);
 
-  return userResponse.statusText;
+  return ok;
 }
 
 export const logoutUser = async () => {
@@ -85,9 +84,9 @@ export const logoutUser = async () => {
 
   const {username} = await logoutResponse.json() as {username: string};
 
-  socket.emitWithAck("logout", username);
+  const ok = await socket.emitWithAck("logout", username);
 
-  return logoutResponse.statusText;
+  return ok;
 }
 
 export const getLoggedUser = async () => {
@@ -286,8 +285,6 @@ export const leaveGroup = async (id: string) => {
 }
 
 // WEBSOCKET ACTIONS BELOW
-
-type WSAckResponse<T> = { data: T } | { data: null, error: any };
 
 export const createMessage = async (content: string, chat: {name: string} | {id: string}, attachment: File | null) => {
   const isUser = "name" in chat;
