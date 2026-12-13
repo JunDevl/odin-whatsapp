@@ -6,13 +6,13 @@ export class PromiseError<T> {
   }
 }
 
-export const handleError = async <T>(promise: Promise<T>) => {
+export const handleError = async <Result, ReturnError = any>(promise: Promise<Result>) => {
   try {
     const res = await promise;
 
     return res;
-  } catch (e: any) {
-    return new PromiseError(e);
+  } catch (e: unknown) {
+    return new PromiseError(e as ReturnError);
   }
 }
 

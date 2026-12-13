@@ -126,7 +126,7 @@ const ChatList = <T extends EntityKind, >({ kind, chats, selectedChat }: Props<T
                     onClick={e => {
                       const target = e.target as HTMLElement;
 
-                      if (target.classList.contains(".chat-menu-arrow") || target.matches(".chat-menu-arrow *")) return;
+                      if (target.classList.contains("chat-menu-arrow") || target.matches(".chat-menu-arrow *")) return;
 
                       setSelectedChatID(() => {
                         if ("status" in chat) return { name: chat.user.name };

@@ -1,0 +1,32 @@
+svg.loading-spinner circle {
+  --radius: 40;
+  --circumference: calc(2 * pi * var(--radius));
+
+  stroke-width: 12;
+  r: var(--radius);
+
+  animation:
+    spin 500ms linear infinite,
+    line-bounce 900ms ease-in-out alternate infinite;
+  stroke-dasharray: calc(var(--circumference)*.75) var(--circumference);
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes line-bounce {
+  from {
+    stroke-dashoffset: 0;
+  }
+
+  to {
+    stroke-dashoffset: 160;
+  }
+}

@@ -2,12 +2,12 @@ import "./messageinput.css"
 
 import { useRef, useState, type InputEvent, type KeyboardEvent, type SubmitEvent } from "react";
 import { cn } from "../../../utils";
-import type { DmUsers, UserChatMessages, UserGroups } from "../../../utils";
+import type { DmUsers, MessageResponse, UserChatMessages, UserGroups } from "../../../utils";
 import { createMessage } from "../../../actions";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import type { EntityKind } from "@packages/utils";
 import { ContextMenu, MenuItem } from "../../ContextMenu/ContextMenu";
-import { chatMessagesQueryOptions } from "../../../query-options";
+import { chatMessagesQueryOptions, loggedUserQueryOptions } from "../../../query-options";
 
 type Props = {
   kind: EntityKind
@@ -15,6 +15,8 @@ type Props = {
 };
 
 const MessageInput = ({ kind, chat }: Props) => {
+  const {data: user} = useSuspenseQuery(loggedUserQueryOptions);
+
   const queryClient = useQueryClient();
 
   const [text, setText] = useState("");
@@ -25,17 +27,66 @@ const MessageInput = ({ kind, chat }: Props) => {
   const attachMenu = useRef<HTMLDivElement>(null);
 
   const isSelectedUser = "user" in chat;
+  const chatQueryKey = chatMessagesQueryOptions(kind, isSelectedUser ? chat.user.name : chat!.group.id).queryKey;
 
   const { mutateAsync: sendMessage } = useMutation({
     mutationFn: ({content, chat, attachment}: {content: string, chat: {name: string} | {id: string}, attachment: File | null}) => createMessage(content, chat, attachment),
-    onSuccess: (data) => {
-      return queryClient.setQueryData(
-        chatMessagesQueryOptions(kind, isSelectedUser ? chat.user.name : chat!.group.id).queryKey,
-        (prevChatMessages) => {
+    onMutate: ({content, attachment}) => {
+      queryClient.setQueryData(
+        chatQueryKey,
+        prevChatMessages => {
+          if (!prevChatMessages || !user) return;
+
+          const newMessage: { message: MessageResponse } = { message: {
+            id: "",
+            sender: {
+              name: user.name,
+              profile_name: user.profile_name
+            },
+            sentAt: new Date().toISOString(),
+            editedAt: null,
+            deletedAt: null,
+            content,
+            attachedFile: attachment ? {
+              fileName: attachment.name,
+              sizeBytes: attachment.size
+            } : null
+          } }
+
+          const newChatMessages: UserChatMessages = {...prevChatMessages};
+          const newMessages = [...prevChatMessages.messages, newMessage];
+
+          newChatMessages.messages = newMessages;
+
+          return newChatMessages;
+        }
+      )
+    },
+    onError: () => {
+      queryClient.setQueryData(
+        chatQueryKey,
+        prevChatMessages => {
           if (!prevChatMessages) return;
 
           const newChatMessages: UserChatMessages = {...prevChatMessages};
-          const newMessages = [...prevChatMessages.messages, data];
+          const newMessages = [...prevChatMessages.messages];
+
+          newMessages.pop();
+
+          return newChatMessages;
+        }
+      )
+    },
+    onSuccess: data => {
+      return queryClient.setQueryData(
+        chatQueryKey,
+        prevChatMessages => {
+          if (!prevChatMessages) return;
+
+          const newChatMessages: UserChatMessages = {...prevChatMessages};
+          const newMessages = [...prevChatMessages.messages];
+
+          newMessages[newMessages.length-1] = data;
           
           newChatMessages.messages = newMessages;
 
@@ -53,8 +104,6 @@ const MessageInput = ({ kind, chat }: Props) => {
     const messageFile = attachment;
 
     await sendMessage({content: messageContent, chat: "user" in reciever ? {name: reciever.user.name} : {id: reciever.group.id}, attachment: messageFile});
-
-    // No good UX whatsoever of optimistic updates so that messages are immediatelly sent in the UI... Sorry.
 
     setText("");
     setAttachment(null);

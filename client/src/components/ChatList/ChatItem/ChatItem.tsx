@@ -49,7 +49,7 @@ const ChatItem = ({ kind, selected, chat, className, ...props }: Props) => {
           }
         </div>
       </div>
-      <button 
+      <button
         popoverTarget={`${id}-chat-menu`}
         className={cn("chat-menu-arrow rounded-full select-none size-9.5 flex justify-center items-center hover:bg-dark-200", (!menuActive && !hovering) && "hidden")}
       >
