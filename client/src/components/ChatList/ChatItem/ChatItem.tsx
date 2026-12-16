@@ -18,7 +18,7 @@ const ChatItem = ({ kind, selected, chat, className, ...props }: Props) => {
   const [menuActive, setMenuActive] = useState(false);
 
   const selectArrowIcon = useRef<SVGSVGElement>(null);
-  const chatContextMenu = useRef<HTMLDivElement>(null);
+  const chatContextMenu = useRef<HTMLDialogElement>(null);
 
   return (
     <li 
@@ -51,7 +51,7 @@ const ChatItem = ({ kind, selected, chat, className, ...props }: Props) => {
       </div>
       <button
         popoverTarget={`${id}-chat-menu`}
-        className={cn("chat-menu-arrow rounded-full select-none size-9.5 flex justify-center items-center hover:bg-dark-200", (!menuActive && !hovering) && "hidden")}
+        className={cn("chat-menu-arrow rounded-full select-none size-9.5 flex justify-center items-center hover:bg-dark-200", (!menuActive && !hovering) && "invisible")}
       >
         <svg className="arrow-icon size-full" xmlns="http://www.w3.org/2000/svg" ref={selectArrowIcon}>
           <use href="/icons.svg#select-arrow"/>

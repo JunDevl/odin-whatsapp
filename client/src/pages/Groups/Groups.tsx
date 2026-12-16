@@ -21,14 +21,25 @@ const Groups = () => {
 
   const selectedChat = selectedChatID && groups.find(({group}) => ("id" in selectedChatID && group.id === selectedChatID.id));
 
+  const kind = "group";
+
   useEffect(() => {
     if (joinGroupID) joinGroupModal.current!.showModal()
   }, []);
 
   return (
     <>
-      <ChatList kind="group" chats={groups} selectedChat={selectedChat}/>
-      {selectedChat ? <Chat kind="group" selectedChat={selectedChat}/> : <UnselectedChat kind="group"/>}
+      <ChatList 
+        kind={kind} 
+        chats={groups} 
+        selectedChat={selectedChat}
+      />
+      {selectedChat ? 
+        <Chat 
+          key={selectedChat ? `${kind}-${selectedChat.group.id}` : null}
+          kind={kind} 
+          selectedChat={selectedChat}
+        /> : <UnselectedChat kind="group"/>}
       {params.groupID && <GroupInvitationModal ref={joinGroupModal}/>}
     </>
   )

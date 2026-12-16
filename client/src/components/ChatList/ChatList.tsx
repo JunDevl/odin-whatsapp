@@ -82,7 +82,10 @@ const ChatList = <T extends EntityKind, >({ kind, chats, selectedChat }: Props<T
   }
 
   return (
-    <nav id={`${kind}s-sidebar`} className="overflow-hidden flex flex-col">
+    <nav 
+      id={`${kind}s-sidebar`} 
+      className="flex flex-col z-20"
+    >
       <NewChatModal kind={kind} ref={newChatModal}/>
       <button 
         id={`add_${kind}`} 

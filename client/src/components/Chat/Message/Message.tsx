@@ -3,7 +3,7 @@ import "./message.css";
 import type { MessageResponse, LoggedUserResponse } from "../../../utils";
 import { cn } from "../../../utils";
 import { format } from "date-fns";
-import { useRef, useState,  } from "react";
+import { memo, useRef, useState,  } from "react";
 import { getMessageFileAttachment } from "../../../actions";
 import { ContextMenu, MenuItem } from "../../ContextMenu/ContextMenu";
 
@@ -11,16 +11,15 @@ type Props = {
   message: MessageResponse
   user: LoggedUserResponse
   index: number
-  onMessageDelete: () => void
-  onMessageEdit: (newContent: string) => Promise<any>
-  onSelect?: (selected: boolean) => void
+  selected: boolean
+  onMessageDelete: (message: MessageResponse, index: number) => void
+  onMessageEdit: (message: MessageResponse, index: number, newContent: string) => Promise<unknown>
+  onSelect?: (index: number, selected: boolean) => void
 }
 
-const Message = ({ message, user, index, onMessageDelete, onMessageEdit, onSelect }: Props) => {
-  const [checkbox, setCheckbox] = useState<HTMLInputElement | null>(null);
-
+const Message = ({ message, user, index, selected, onMessageDelete, onMessageEdit, onSelect }: Props) => {
   const selectArrowIcon = useRef<SVGSVGElement>(null);
-  const messageContextMenu = useRef<HTMLDivElement>(null);
+  const messageContextMenu = useRef<HTMLDialogElement>(null);
 
   const messageElement = useRef<HTMLLIElement>(null);
 
@@ -34,7 +33,16 @@ const Message = ({ message, user, index, onMessageDelete, onMessageEdit, onSelec
 
   const isOwn = user.name === sender.name;
 
-  const selectCheckbox = <input type="checkbox" name="select" className="select-message" id={`select-button${index}`} hidden={!(hovering === "row") && !(checkbox && checkbox.checked)} ref={setCheckbox}/>;
+  const selectCheckbox = 
+    <input 
+      type="checkbox" 
+      name="select" 
+      className="select-message" 
+      id={`select-button${index}`}
+      checked={selected}
+      onChange={e => onSelect?.(index, e.target.checked)}
+      hidden={hovering !== "row" && !selected}
+    />;
 
   const handleFileDownload = async () => {
     if (!attachedFile) return;
@@ -64,13 +72,11 @@ const Message = ({ message, user, index, onMessageDelete, onMessageEdit, onSelec
       )}
       onMouseEnter={() => setHovering("row")}
       onMouseLeave={() => setHovering(null)}
-      onClick={(e) => {
-        if (!checkbox) return;
+      onClick={e => {
+        if (!isOwn && !selectCheckbox) return;
+        if ((e.target as Element).closest("input, button, [popover], dialog")) return;
 
-        if (hovering === "row" && e.target !== checkbox && e.shiftKey) 
-          checkbox.setAttribute("checked", String(!checkbox.checked));
-
-        onSelect!(checkbox.checked);
+        if (e.shiftKey && hovering === "row") onSelect?.(index, !selected);
       }}
       ref={messageElement}
     >
@@ -86,7 +92,7 @@ const Message = ({ message, user, index, onMessageDelete, onMessageEdit, onSelec
 
           const newContent = String(new FormData(e.target as HTMLFormElement).get("content"));
 
-          await onMessageEdit(newContent);
+          await onMessageEdit(message, index, newContent);
 
           editMessageModal.current!.close();
         }}>
@@ -109,9 +115,9 @@ const Message = ({ message, user, index, onMessageDelete, onMessageEdit, onSelec
           popoverTarget={`${id}-message-menu`}
           className={cn(
             "message-menu-arrow absolute right-0 top-0 rounded-full select-none size-8 bg-radial from-35% flex justify-center items-center", 
-            isOwn ? "from-blue-800" : "from-green-600"
-          )} 
-          hidden={!(hovering === "message") && !menuActive}
+            isOwn ? "from-blue-800" : "from-green-600",
+            (!menuActive && !hovering) && "invisible"
+          )}
         >
           <svg className="arrow-icon size-full" xmlns="http://www.w3.org/2000/svg" ref={selectArrowIcon}>
             <use href="/icons.svg#select-arrow"/>
@@ -135,7 +141,7 @@ const Message = ({ message, user, index, onMessageDelete, onMessageEdit, onSelec
             <MenuItem 
               name="delete" 
               className="hover:bg-semantic-error-200"
-              onClick={() => onMessageDelete()}
+              onClick={() => onMessageDelete(message, index)}
             >
               <svg xmlns="http://www.w3.org/2000/svg">
                 <use href="/icons.svg#delete-trash-can"/>
@@ -176,4 +182,4 @@ const Message = ({ message, user, index, onMessageDelete, onMessageEdit, onSelec
   )
 }
 
-export default Message
+export default memo(Message);

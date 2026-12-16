@@ -21,20 +21,20 @@ export const MenuItem = ({name, children, className, ...props}: MenuItemProps) =
 }
 
 type ContextMenuProps = {
-  ref: RefObject<HTMLDivElement | null>
+  ref: RefObject<HTMLDialogElement | null>
   children: ReactElement<MenuItemProps> | (false | ReactElement<MenuItemProps>)[]
-} & Omit<ComponentProps<"div">, "ref">
+} & Omit<ComponentProps<"dialog">, "ref">
 
 export const ContextMenu = ({children, className, ...props}: ContextMenuProps) => {
   return (
-    <div 
+    <dialog 
       {...props}
-      className={cn("bg-dark-500 z-10 rounded-2xl border border-dark-200 text-sm", className)}
+      className={cn("context-menu bg-dark-500 z-10 rounded-2xl border border-dark-200 text-sm", className)}
       popover="auto"
     >
-      <ul className="detail overflow-hidden p-1 flex *:flex flex-col">
+      <ul className="detail p-1 flex *:flex flex-col">
         {children}
       </ul>
-    </div>
+    </dialog>
   )
 }

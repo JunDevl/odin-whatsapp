@@ -24,7 +24,7 @@ const MessageInput = ({ kind, chat }: Props) => {
 
   const form = useRef<HTMLFormElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
-  const attachMenu = useRef<HTMLDivElement>(null);
+  const attachMenu = useRef<HTMLDialogElement>(null);
 
   const isSelectedUser = "user" in chat;
   const chatQueryKey = chatMessagesQueryOptions(kind, isSelectedUser ? chat.user.name : chat!.group.id).queryKey;

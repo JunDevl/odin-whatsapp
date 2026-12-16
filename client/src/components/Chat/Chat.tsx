@@ -3,13 +3,13 @@ import "./chat.css"
 import Message from "./Message/Message";
 import MessageInput from "./MessageInput/MessageInput";
 import { cn } from "../../utils";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { editMessage } from "../../actions";
 import { ErrorBoundary } from "react-error-boundary";
 import ChatDetailModal  from "./ChatDetailModal/ChatDetailModal";
-import type { DmUsers, Friend, GroupResponse, MessageResponse, UserChatMessages, UserGroups } from "../../utils";
-import type { EntityKind, Status } from "@packages/utils";
+import type { DmUsers, MessageResponse, UserChatMessages, UserGroups } from "../../utils";
+import type { EntityKind } from "@packages/utils";
 import { deleteMesssages } from "../../actions";
 import { chatMessagesQueryOptions, loggedUserQueryOptions } from "../../query-options";
 
@@ -34,10 +34,24 @@ const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
   const [messagesTools, setMessagesTools] = useState<HTMLDialogElement | null>(null);
 
   const [selectedMessagesIndex, setSelectedMessagesIndex] = useState<Set<number>>(new Set());
-  const selectedMessages = new Map<number, MessageResponse>();
   let selectedMessagesHasThirdParty = false;
+
+  const selectedMessages = new Map<number, MessageResponse>((() => {
+    const map: [[number, MessageResponse]] = ([] as unknown) as [[number, MessageResponse]];
+
+    for (const index of Array.from(selectedMessagesIndex)) {
+      const messageObj = messages[index];
+
+      if (!messageObj) break;
+
+      const {message} = messageObj;
+
+      map.push([index, message]);
+      if (!(message.sender.name === user?.name)) selectedMessagesHasThirdParty = true;
+    }
   
-  // if (!selectedChat) return <UnselectedChat kind={kind}/>
+    return map;
+  })());
 
   const handleMessageDeleteBulk = async () => {
     const messagesIds = Array.from(selectedMessagesIndex).map(i => messages[i].message.id);
@@ -61,90 +75,93 @@ const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
     )
   }
 
-  const handleSingleMessageDelete = async (
+  const handleSingleMessageDelete = useCallback(async (
+        message: MessageResponse, 
+        messageIndex: number,
+      ) => {
+      const isUserSelected = "user" in selectedChat;
+
+      const deletedMessages = await deleteMesssages([message.id], "user" in selectedChat ? {name: selectedChat.user.name} : {id: selectedChat.group.id});
+
+      const deletedSingleMessage = deletedMessages[0]!;
+
+      queryClient.setQueryData(
+        chatMessagesQueryOptions(kind, isUserSelected ? selectedChat.user.name : selectedChat.group.id).queryKey,
+        (prevChatMessages) => {
+          if (!prevChatMessages) return;
+
+          const newChatMessages: UserChatMessages = {...prevChatMessages};
+          const newMessages = [...prevChatMessages.messages];
+
+          newMessages[messageIndex] = { message: deletedSingleMessage };
+
+          newChatMessages.messages = newMessages;
+
+          return newChatMessages;
+        }
+      )
+    },
+    [kind, selectedChat, queryClient]
+  )
+
+  const handleMessageEdit = useCallback(async (
       message: MessageResponse, 
       messageIndex: number,
-      chat: { user: Friend; status: Status; } | { group: GroupResponse; }
+      newContent: string
     ) => {
-    const isUserSelected = "user" in chat;
+      const isUserSelected = "user" in selectedChat;
 
-    const deletedMessages = await deleteMesssages([message.id], "user" in chat ? {name: chat.user.name} : {id: chat.group.id});
+      const editedMessage = await editMessage(message.id, newContent, "user" in selectedChat ? {name: selectedChat.user.name} : {id: selectedChat.group.id})
 
-    const deletedSingleMessage = deletedMessages[0]!;
+      queryClient.setQueryData(
+        chatMessagesQueryOptions(kind, isUserSelected ? selectedChat.user.name : selectedChat.group.id).queryKey,
+        (prevChatMessages) => {
+          if (!prevChatMessages) return;
 
-    queryClient.setQueryData(
-      chatMessagesQueryOptions(kind, isUserSelected ? chat.user.name : chat.group.id).queryKey,
-      (prevChatMessages) => {
-        if (!prevChatMessages) return;
+          const newChatMessages: UserChatMessages = {...prevChatMessages};
+          const newMessages = [...prevChatMessages.messages];
 
-        const newChatMessages: UserChatMessages = {...prevChatMessages};
-        const newMessages = [...prevChatMessages.messages];
+          newMessages[messageIndex] = editedMessage;
 
-        newMessages[messageIndex] = { message: deletedSingleMessage };
+          newChatMessages.messages = newMessages;
 
-        newChatMessages.messages = newMessages;
+          return newChatMessages;
+        }
+      )
+    }, 
+    [kind, selectedChat, queryClient]
+  );
 
-        return newChatMessages;
-      }
-    )
-  }
+  const handleMessageSelect = useCallback((index: number, selected: boolean) => {
+    setSelectedMessagesIndex(prev => {
+      if (prev.has(index) === selected) return prev;
 
-  const handleMessageEdit = async (
-    message: MessageResponse, 
-    messageIndex: number,
-    chat: { user: Friend; status: Status; } | { group: GroupResponse; },
-    newContent: string
-  ) => {
-    const isUserSelected = "user" in chat;
+      const newSelected = new Set(prev);
 
-    const editedMessage = await editMessage(message.id, newContent, "user" in chat ? {name: chat.user.name} : {id: chat.group.id})
+      if (selected) {newSelected.add(index)} else {newSelected.delete(index)};
 
-    queryClient.setQueryData(
-      chatMessagesQueryOptions(kind, isUserSelected ? chat.user.name : chat.group.id).queryKey,
-      (prevChatMessages) => {
-        if (!prevChatMessages) return;
-
-        const newChatMessages: UserChatMessages = {...prevChatMessages};
-        const newMessages = [...prevChatMessages.messages];
-
-        newMessages[messageIndex] = editedMessage;
-
-        newChatMessages.messages = newMessages;
-
-        return newChatMessages;
-      }
-    )
-  }
-
-  for (const index of Array.from(selectedMessagesIndex)) {
-    const messageObj = messages[index];
-
-    if (!messageObj) break;
-
-    const {message} = messageObj;
-
-    selectedMessages.set(index, message);
-    if (!(message.sender.name === user?.name)) selectedMessagesHasThirdParty = true;
-  }
+      return newSelected;
+    });
+  }, []);
 
   useEffect(() => {
-    for (const index of selectedMessagesIndex) {
-      const checkbox: HTMLInputElement | null = document.querySelector(`input#select-button${index}`);
-
-      if (!checkbox) break;
-
-      checkbox.checked = false;
-    }
-
     const list = messagesList.current!;
 
     list.scrollTop = list.scrollHeight;
 
-    ["keyup","keydown"].forEach(event => {
-      window.addEventListener(event, (e: any) => {
+    const eventListeners = ["keyup","keydown"].map(eventType => {
+      const listener = (e: any) => {
         document.onselectstart = () => !(e.key == "Shift" && e.shiftKey);
-      });
+      };
+      
+      window.addEventListener(eventType, listener);
+
+      return {type: eventType, listener};
     });
+
+    return () => {
+      for (const {type, listener} of eventListeners) window.removeEventListener(type, listener);
+    }
   }, [selectedChat])
 
   useEffect(() => {
@@ -170,7 +187,7 @@ const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
   }, [messages])
 
   return (
-    <div id="chat" className="flex flex-col flex-1 overflow-hidden">
+    <div id="chat" className="flex flex-col flex-1 z-10">
       <ChatDetailModal ref={details} chat={selectedChat}/>
       <header id={`current-${kind}-details`} className="chat-header flex to-dark-500 shadow-2xl">
         <div className="details flex flex-1 cursor-pointer p-3 justify-center items-center gap-4" onClick={() => details.current!.showModal()}>
@@ -188,8 +205,8 @@ const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
           </button>
         </div>
       </header>
-      <main className="overflow-hidden overflow-y-auto flex-1" ref={messagesList}>
-        <ul 
+      <main className="overflow-clip overflow-y-auto flex-1" ref={messagesList}>
+        <ul
           id={`current-${kind}-messages`} 
           className="flex flex-col gap-1 p-1" 
         >
@@ -197,19 +214,14 @@ const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
             <Suspense fallback={<p>Loading messages ...</p>}>
               {messages.map(({message}, i) => 
                 <Message 
+                  key={message.id}
                   user={user!} 
                   message={message} 
-                  index={i} 
-                  key={i}
-                  onMessageDelete={() => handleSingleMessageDelete(message, i, selectedChat)}
-                  onMessageEdit={(newContent: string) => handleMessageEdit(message, i, selectedChat, newContent)}
-                  onSelect={s => setSelectedMessagesIndex(sm => {
-                    const newSelected = new Set(sm);
-
-                    if (s) {newSelected.add(i)} else {newSelected.delete(i)};
-
-                    return newSelected;
-                  })}
+                  index={i}
+                  selected={selectedMessagesIndex.has(i)}
+                  onMessageDelete={handleSingleMessageDelete}
+                  onMessageEdit={handleMessageEdit}
+                  onSelect={handleMessageSelect}
                 />
               )}
             </Suspense>
@@ -262,21 +274,7 @@ const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
           <button 
             className="close-tools absolute -right-8 hidden [dialog:hover>div>button]:block h-full aspect-square z-0"
             style={{padding: 0}}
-            onClick={() => {
-              setSelectedMessagesIndex(sm => {
-                const newSelected = new Set(sm);
-
-                newSelected.clear();
-
-                return newSelected;
-              })
-
-              selectedMessagesIndex.forEach(i => {
-                const checkbox = document.querySelector(`input#select-button${i}`) as HTMLInputElement;
-
-                checkbox.checked = false;
-              })
-            }}
+            onClick={() => setSelectedMessagesIndex(new Set())}
           >
             <svg className="size-5" xmlns="http://www.w3.org/2000/svg">
               <use href="/icons.svg#close2"/>

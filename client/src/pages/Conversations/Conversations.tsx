@@ -13,10 +13,21 @@ const Conversations = () => {
 
   const selectedChat = selectedChatID && dmUsers.find(({user}) => ("name" in selectedChatID && user.name === selectedChatID.name));
 
+  const kind = "user";
+
   return (
     <>
-      <ChatList kind="user" chats={dmUsers} selectedChat={selectedChat}/>
-      {selectedChat ? <Chat kind="user" selectedChat={selectedChat}/> : <UnselectedChat kind="user"/>}
+      <ChatList 
+        kind={kind}
+        chats={dmUsers} 
+        selectedChat={selectedChat}
+      />
+      {selectedChat ? 
+        <Chat 
+          key={selectedChat ? `${kind}-${selectedChat.user.name}` : null}
+          kind={kind}
+          selectedChat={selectedChat}
+        /> : <UnselectedChat kind="user"/>}
     </>
   )
 }

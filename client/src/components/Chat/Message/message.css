@@ -12,9 +12,9 @@
   anchor-name: --message-menu-arrow;
 }
 
-svg.arrow-icon {
+.message-menu-arrow>svg.arrow-icon {
   color: currentColor;
-  transition: all 200ms;
+  transition: transform 200ms;
 
   &.open {
     transform: rotate(90deg);
@@ -22,14 +22,27 @@ svg.arrow-icon {
 }
 
 .message-menu {
-  position: absolute;
-  position-try-fallbacks: --popover;
+  position-try-fallbacks: --right, --top, --top-right;
   position-anchor: --message-menu-arrow;
-  position-area: bottom span-left;
+  top: anchor(bottom);
+  left: anchor(left);
 }
 
-.message-menu:popover-open {}
-
-@position-try --popover {
-  position-area: left span-top;
+@position-try --top-right {
+  left: auto;
+  top: auto;
+  right: anchor(right);
+  bottom: anchor(top);
 }
+
+@position-try --right {
+  left: auto;
+  right: anchor(right);
+}
+
+@position-try --top {
+  top: auto;
+  bottom: anchor(top)
+}
+
+@position-try --bottom {}
