@@ -1,24 +1,65 @@
 import "./chatitem.css";
 
-import type { EntityKind } from "@packages/utils";
-import { cn, type DmUsers, type UserGroups } from "../../../utils";
+import { cn, LocalStorageHandler } from "../../../utils";
+import type { ChatKind, ChatLimit } from "../../../utils";
 import { useRef, useState, type ComponentProps } from "react";
 import { ContextMenu, MenuItem } from "../../ContextMenu/ContextMenu";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { userDmsQueryOptions, userFriendsQueryOptions } from "../../../query-options";
+import { addFriend } from "../../../actions";
 
 type Props = {
-  kind: EntityKind
   selected: boolean
-  chat: DmUsers[number] | UserGroups[number]
-} & ComponentProps<"li">
+} & ChatKind
+  & ComponentProps<"li">
 
 const ChatItem = ({ kind, selected, chat, className, ...props }: Props) => {
-  const id = "user" in chat ? chat.user.name : chat.group.id;
+  const pluralKind = `${kind}s` as const;
+  const isUser = kind == "user";
+  const id = isUser ? chat.user.name : chat.group.id;
+
+  const {data: friends} = useSuspenseQuery(userFriendsQueryOptions);
 
   const [hovering, setHovering] = useState(false);
   const [menuActive, setMenuActive] = useState(false);
+  const [chatLimit, setChatLimit] = useState<ChatLimit>(() => {
+    const initial = LocalStorageHandler.getItemTyped("chatLimit");
+
+    return initial && initial[pluralKind] && initial[pluralKind][id] || null
+  });
 
   const selectArrowIcon = useRef<SVGSVGElement>(null);
   const chatContextMenu = useRef<HTMLDialogElement>(null);
+
+  const queryClient = useQueryClient();
+
+  const isFriend = isUser ? !!friends.find(friend => friend.friendUser.name === chat.user.name) : null;
+
+  const handleAddFriend = async () => {
+    if (!isUser) return;
+
+    await addFriend(chat.user.name);
+
+    await Promise.all([queryClient.fetchQuery(userFriendsQueryOptions), queryClient.fetchQuery(userDmsQueryOptions)]);
+  }
+
+  const handleSilenceChat = () => {
+    let result: ReturnType<typeof LocalStorageHandler["getItemTyped"]>
+
+    if (chatLimit === "silenced") {
+      result = {...result, [pluralKind]: { ...result![pluralKind], [id]: null } };
+
+      LocalStorageHandler.setItemTyped("chatLimit", result);
+      setChatLimit(null);
+      return;
+    }
+
+    if (result) result[pluralKind]![id] = "silenced";
+    else result = { [pluralKind]: { [id]: "silenced" } };
+
+    LocalStorageHandler.setItemTyped("chatLimit", result);
+    setChatLimit("silenced");
+  }
 
   return (
     <li 
@@ -32,17 +73,22 @@ const ChatItem = ({ kind, selected, chat, className, ...props }: Props) => {
         <span 
           className={cn(
             `status block size-9 rounded-full`, 
-            (chat && "status" in chat) 
+            (chat && isUser) 
             && chat.status === "online" ? 
             "bg-semantic-ok-600" : "bg-dark-200"
           )}
         ></span>
         <div className="name flex flex-col justify-center items-start flex-1">
-          <span className="text-md">{"status" in chat ?
-            chat.user.profile_name :
-            chat.group.name
-          }</span>
-          {"status" in chat && 
+          <div className="text-md">
+            <span>{isUser ?
+              chat.user.profile_name :
+              chat.group.name
+            }</span>
+            <span>{isFriend &&
+              " F"
+            }</span>
+          </div>
+          {isUser && 
             <span className="text-[0.8rem] text-light-900">
               @{chat.user.name}
             </span>
@@ -66,11 +112,21 @@ const ChatItem = ({ kind, selected, chat, className, ...props }: Props) => {
           selectArrowIcon.current!.classList.toggle("open");
         }}
       >
-        <MenuItem name="test">
+        <MenuItem name={`${chatLimit === "silenced" && "un"}silence`} onClick={handleSilenceChat}>
           <svg xmlns="http://www.w3.org/2000/svg">
-            <use href="/icons.svg#edit-pencil"/>
+            <use href="/icons.svg#silence"/>
           </svg>
         </MenuItem>
+        {isUser &&
+          <MenuItem 
+            name={`${isFriend ? "remove" : "add"} friend`}
+            onClick={!isFriend ? handleAddFriend : () => {} /*TODO: open remove friend modal*/}
+          >
+            <svg xmlns="http://www.w3.org/2000/svg">
+              <use href={`/icons.svg#${isFriend ? "delete-trash-can" : "add-user"}`}/>
+            </svg>
+          </MenuItem>
+        }
       </ContextMenu>
     </li>
   )

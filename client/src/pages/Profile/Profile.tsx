@@ -52,28 +52,69 @@ const Profile = () => {
             <tr id="user-name">
               <td>Name:</td>
               <td>
-                {isEditing ? <input type="text" defaultValue={user!.name} name="name"/> : user!.name}
+                {isEditing ? 
+                  <input 
+                    className="input" 
+                    type="text" 
+                    defaultValue={user!.name} 
+                    name="name"
+                  /> : 
+                  user!.name}
               </td>
             </tr>
             <tr id="profile-name">
               <td>Profile Name:</td>
               <td>
-                {isEditing ? <input type="text" defaultValue={user!.profile_name} name="profile_name"/> : user!.profile_name}
+                {isEditing ? 
+                  <input 
+                    className="input" 
+                    type="text" 
+                    defaultValue={user!.profile_name} 
+                    name="profile_name"
+                  /> : 
+                  user!.profile_name
+                }
               </td>
             </tr>
             <tr id="email">
               <td>E-mail:</td>
-              <td>{isEditing ? <input type="email" defaultValue={user!.email} name="email"/> : user!.email}</td>
+              <td>
+                {isEditing ? 
+                  <input 
+                    className="input" 
+                    type="email" 
+                    defaultValue={user!.email} 
+                    name="email"
+                  /> : 
+                  user!.email
+                }
+              </td>
             </tr>
-            {isEditing && 
-              <tr id="confirm-password">
-                <td>Previous password:</td>
-                <td><input type="password" required name="previous_password"/></td>
-              </tr>
-            }
+              {isEditing && 
+                <tr id="confirm-password">
+                  <td>Previous password:</td>
+                  <td>
+                    <input 
+                      className="input" 
+                      type="password" 
+                      required 
+                      name="previous_password"
+                    />
+                  </td>
+                </tr>
+              }
             <tr id="password">
               <td>{isEditing ? "New password:" : "Password:"}</td>
-              <td>{isEditing ? <input type="password" name="password"/> : "***********"}</td>
+              <td>
+                {isEditing ? 
+                  <input 
+                    className="input" 
+                    type="password" 
+                    name="password"
+                  /> : 
+                  "***********"
+                }
+              </td>
             </tr>
           </tbody>
         </table>

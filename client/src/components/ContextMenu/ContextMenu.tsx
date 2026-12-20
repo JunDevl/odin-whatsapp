@@ -8,7 +8,7 @@ type MenuItemProps = {
 } & ComponentProps<"button">
 
 export const MenuItem = ({name, children, className, ...props}: MenuItemProps) => {
-  return <li>
+  return <li className="menu-item">
     <button 
       className={cn(`button flex flex-1 items-center gap-2.5 cursor-pointer [&>svg]:size-5 [&>p]:flex-1 [&>p]:text-left`, 
         name, 

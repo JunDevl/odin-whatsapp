@@ -26,9 +26,20 @@ export const getInteractedUsers: RequestHandler = async (req, res, next) => {
       recieverUser: { omit: { email: true, password_hash: true } },
       message: { select: { sender: { omit: { email: true, password_hash: true } } } }
     }
-  }))
+  }));
 
   if (userInteractions instanceof PromiseError) return res.sendStatus(404);
+
+  const userFriendsData = await handleError(prisma.user.findUnique({
+    where: { id: user.id },
+    select: {
+      originUserFriend: { select: { friendUser: { omit: { email: true, password_hash: true } } } }
+    }
+  }))
+
+  if (userFriendsData instanceof PromiseError) return res.status(400).send(userFriendsData.error);
+
+  const userFriends = userFriendsData ? userFriendsData.originUserFriend : [];
 
   const interactedUserMapping: Set<string> = new Set();
   const interactedUsers: Record<string, any>[] = [];
@@ -60,6 +71,20 @@ export const getInteractedUsers: RequestHandler = async (req, res, next) => {
       });
 
       continue;
+    }
+  }
+
+  for (const userFriend of userFriends) {
+    if (!interactedUserMapping.has(userFriend.friendUser.id)) {
+      interactedUserMapping.add(userFriend.friendUser.id);
+
+      interactedUsers.push({
+        user: {
+          name: userFriend.friendUser.name,
+          profile_name: userFriend.friendUser.profile_name
+        },
+        status: connectedUsers.has(userFriend.friendUser.id) ? "online" : "offline"
+      });
     }
   }
 

@@ -5,7 +5,7 @@ import { useParams } from "react-router";
 import GroupInvitationModal from "../../components/GroupInvitationModal/GroupInvitationModal";
 import UnselectedChat from "../../components/UnselectedChat/UnselectedChat";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { userGroupsQueryOptions } from "../../query-options";
+import { userFriendsQueryOptions, userGroupsQueryOptions } from "../../query-options";
 import { SelectedChatContext } from "../../utils";
 
 const Groups = () => {
@@ -16,6 +16,8 @@ const Groups = () => {
   const joinGroupModal = useRef<HTMLDialogElement>(null);
 
   const {data: groups} = useSuspenseQuery(userGroupsQueryOptions);
+
+  const {data: friends} = useSuspenseQuery(userFriendsQueryOptions);
 
   const {selectedChatID} = useContext(SelectedChatContext);
 
@@ -33,6 +35,7 @@ const Groups = () => {
         kind={kind} 
         chats={groups} 
         selectedChat={selectedChat}
+        friends={friends}
       />
       {selectedChat ? 
         <Chat 

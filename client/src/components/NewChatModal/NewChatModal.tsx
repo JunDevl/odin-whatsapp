@@ -4,7 +4,7 @@ import { addFriend, createGroup } from "../../actions";
 import { useQueryClient } from "@tanstack/react-query";
 import type { EntityKind } from "@packages/utils";
 import { cn } from "../../utils";
-import { userFriendsQueryOptions, userGroupsQueryOptions } from "../../query-options";
+import { userDmsQueryOptions, userFriendsQueryOptions, userGroupsQueryOptions } from "../../query-options";
 
 type Props = {
   kind: EntityKind,
@@ -17,15 +17,17 @@ const NewChatModal = ({ kind, className, ...props }: Props) => {
   const modal = props.ref;
   const form = useRef<HTMLFormElement>(null);
 
+  const isUser = kind === "user";
+
   const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     const formData = new FormData(form.current!);
 
-    if (kind === "user") {
+    if (isUser) {
       await addFriend(String(formData.get("name")));
 
-      await queryClient.fetchQuery(userFriendsQueryOptions);
+      await Promise.all([queryClient.fetchQuery(userFriendsQueryOptions), queryClient.fetchQuery(userDmsQueryOptions)]);
     } else {
       await createGroup(String(formData.get("name")), String(formData.get("description")))
 
@@ -43,15 +45,13 @@ const NewChatModal = ({ kind, className, ...props }: Props) => {
         className="flex flex-col gap-3"
         ref={form}
       >
-        {kind === "user" ? 
-          <>
-            <input 
-              type="text" 
-              name="name" 
-              id="name" 
-              placeholder="Friend Name"
-            />
-          </> :
+        {isUser ? 
+          <input 
+            type="text" 
+            name="name" 
+            id="name" 
+            placeholder="Friend Name"
+          /> :
           <>
             <input 
               type="text" 

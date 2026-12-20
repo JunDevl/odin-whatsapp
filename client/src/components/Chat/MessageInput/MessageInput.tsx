@@ -2,17 +2,13 @@ import "./messageinput.css"
 
 import { useRef, useState, type InputEvent, type KeyboardEvent, type SubmitEvent } from "react";
 import { cn } from "../../../utils";
-import type { DmUsers, MessageResponse, UserChatMessages, UserGroups } from "../../../utils";
+import type { ChatKind, MessageResponse, UserChatMessages } from "../../../utils";
 import { createMessage } from "../../../actions";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import type { EntityKind } from "@packages/utils";
 import { ContextMenu, MenuItem } from "../../ContextMenu/ContextMenu";
 import { chatMessagesQueryOptions, loggedUserQueryOptions } from "../../../query-options";
 
-type Props = {
-  kind: EntityKind
-  chat: UserGroups[number] | DmUsers[number]
-};
+type Props = ChatKind;
 
 const MessageInput = ({ kind, chat }: Props) => {
   const {data: user} = useSuspenseQuery(loggedUserQueryOptions);
@@ -26,8 +22,8 @@ const MessageInput = ({ kind, chat }: Props) => {
   const input = useRef<HTMLTextAreaElement>(null);
   const attachMenu = useRef<HTMLDialogElement>(null);
 
-  const isSelectedUser = "user" in chat;
-  const chatQueryKey = chatMessagesQueryOptions(kind, isSelectedUser ? chat.user.name : chat!.group.id).queryKey;
+  const isUser = kind === "user";
+  const chatQueryKey = chatMessagesQueryOptions(kind, isUser ? chat.user.name : chat!.group.id).queryKey;
 
   const { mutateAsync: sendMessage } = useMutation({
     mutationFn: ({content, chat, attachment}: {content: string, chat: {name: string} | {id: string}, attachment: File | null}) => createMessage(content, chat, attachment),
@@ -100,10 +96,9 @@ const MessageInput = ({ kind, chat }: Props) => {
     e.preventDefault();
     
     const messageContent = text;
-    const reciever = chat;
     const messageFile = attachment;
 
-    await sendMessage({content: messageContent, chat: "user" in reciever ? {name: reciever.user.name} : {id: reciever.group.id}, attachment: messageFile});
+    await sendMessage({content: messageContent, chat: isUser ? {name: chat.user.name} : {id: chat.group.id}, attachment: messageFile});
 
     setText("");
     setAttachment(null);

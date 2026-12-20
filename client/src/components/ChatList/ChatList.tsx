@@ -1,22 +1,34 @@
 import "./chatlist.css";
 import { Suspense, useContext, useRef, useState, type InputEvent } from "react";
-import { SelectedChatContext, type DmUsers, type MessageResponse, type UserGroups } from "../../utils";
+import { SelectedChatContext } from "../../utils";
+import type { ChatByKind, ChatKind, DmUsers, ExactEntityKind, UserChatMessages, UserFriends, UserGroups } from "../../utils"
 import NewChatModal from "../NewChatModal/NewChatModal";
 import type { EntityKind } from "@packages/utils";
 import ChatItem from "./ChatItem/ChatItem";
 import { useQueryClient } from "@tanstack/react-query";
 
-type Props<T extends EntityKind> = {
-  kind: T
-} & (T extends "user" ? {
-  chats: DmUsers
-  selectedChat?: DmUsers[number] | null
-} : {
-  chats: UserGroups
-  selectedChat?: UserGroups[number] | null
-})
+type ChatsByKind = ExactEntityKind<{
+  user: DmUsers;
+  group: UserGroups;
+}>;
 
-const ChatList = <T extends EntityKind, >({ kind, chats, selectedChat }: Props<T>) => {
+type ChatsKind = {
+  [K in EntityKind]: { 
+    kind: K; 
+    chats: ChatsByKind[K]; 
+    selectedChat: ChatByKind[K] | null | undefined;
+    friends: UserFriends
+  };
+}[EntityKind];
+
+const getChatId = (item: ChatKind) => 
+  item.kind === "user" ? 
+    item.chat.user.name : 
+    item.chat.group.id;
+
+type Props = ChatsKind;
+
+const ChatList = ({ kind, chats, selectedChat }: Props) => {
   const queryClient = useQueryClient();
 
   const [search, setSearch] = useState("");
@@ -24,20 +36,21 @@ const ChatList = <T extends EntityKind, >({ kind, chats, selectedChat }: Props<T
 
   const newChatModal = useRef<HTMLDialogElement>(null);
 
-  const sortedChats = chats.sort((chat1, chat2) => {
-    type ChatMessages = {
-      [kind]: string;
-      messages: {
-          message: MessageResponse;
-      }[];
-    }
+  const isUser = kind === "user";
 
-    const chat1Messages: ChatMessages | undefined = queryClient.getQueryData(
-      [`${kind}_chats`, "user" in chat1 ? chat1.user.name : chat1.group.id]
+  const selectedId = selectedChat && (isUser ? selectedChat.user.name : selectedChat.group.id);
+
+  const items: ChatKind[] = isUser ? 
+    chats.map(chat => ({ kind, chat })) : 
+    chats.map(chat => ({ kind, chat }));
+
+  const sortedChats = [...items].sort((chat1, chat2) => {
+    const chat1Messages: UserChatMessages | undefined = queryClient.getQueryData(
+      [`${kind}_chats`, getChatId(chat1)]
     )!;
 
-    const chat2Messages: ChatMessages | undefined = queryClient.getQueryData(
-      [`${kind}_chats`, "user" in chat2 ? chat2.user.name : chat2.group.id]
+    const chat2Messages: UserChatMessages | undefined = queryClient.getQueryData(
+      [`${kind}_chats`, getChatId(chat2)]
     );
 
     if (!chat1Messages || !chat2Messages) return 0;
@@ -50,28 +63,23 @@ const ChatList = <T extends EntityKind, >({ kind, chats, selectedChat }: Props<T
     return -1;
   })
 
-  const filteredChats = search !== "" ? sortedChats.filter(chat => {
+  const filteredChats = search !== "" ? sortedChats.filter(({kind: localKind, chat: localChat}) => {
     const lowerCaseSearch = search.toLowerCase();
 
-    if ("status" in chat) {
+    if (localKind === "user") {
       if (
-        chat.user.name.toLowerCase().includes(lowerCaseSearch) || 
-        chat.user.profile_name.toLowerCase().includes(lowerCaseSearch)
+        localChat.user.name.toLowerCase().includes(lowerCaseSearch) || 
+        localChat.user.profile_name.toLowerCase().includes(lowerCaseSearch)
       ) return true;
 
-      return chat.status === search;
+      return localChat.status === search;
     }
 
     if (
-      chat.group.name.toLowerCase().includes(lowerCaseSearch) || 
-      (chat.group.description && chat.group.description.toLowerCase().includes(lowerCaseSearch))
+      localChat.group.name.toLowerCase().includes(lowerCaseSearch) || 
+      (localChat.group.description && localChat.group.description.toLowerCase().includes(lowerCaseSearch))
     ) return true;
   }) : []
-
-  const isGroup = kind === "group";
-
-  const isUserSelected = selectedChat && "user" in selectedChat!;
-  const isGroupSelected = selectedChat && "group" in selectedChat!;
 
   const capitalKind = `${kind[0].toUpperCase()}${kind.slice(1)}`;
 
@@ -92,14 +100,12 @@ const ChatList = <T extends EntityKind, >({ kind, chats, selectedChat }: Props<T
         onClick={() => newChatModal.current!.showModal()} 
         className="new-chat flex h-10 gap-2 justify-center items-center hover:bg-primary-500 active:bg-primary-400 bg-dark-400 m-0.5 rounded-full"
       >
-        {!isGroup && 
-         <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-6">
-          <path d="M3 19C3.69137 16.6928 5.46998 16 9.5 16C13.53 16 15.3086 16.6928 16 19" stroke="currentColor" fill="none" strokeWidth="2" strokeLinecap="round"/>
-          <path d="M13 9.5C13 11.433 11.433 13 9.5 13C7.567 13 6 11.433 6 9.5C6 7.567 7.567 6 9.5 6C11.433 6 13 7.567 13 9.5Z" stroke="currentColor" fill="none" strokeWidth="2"/>
-          <path d="M15 6H21" stroke="currentColor" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-          <path d="M18 3L18 9" stroke="currentColor" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>}
-        <p>{`${!isGroup ? "Add" : "Create"} ${capitalKind}`}</p>
+        {isUser && 
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-6">
+            <use href="/icons.svg#add-user"/>
+          </svg>
+        }
+        <p>{`${isUser ? "Add" : "Create"} ${capitalKind}`}</p>
       </button>
       <div className="list">
         <div id="search-chat" className="search m-2 bg-dark-500 h-8">
@@ -113,28 +119,21 @@ const ChatList = <T extends EntityKind, >({ kind, chats, selectedChat }: Props<T
         <ul id={`${kind}s`} className="flex flex-col gap-1 px-1.5">
           <Suspense>
             {
-              chats.length > 0 && (search !== "" ? filteredChats : sortedChats)
-                .map((chat, i) => 
+              chats.length > 0 && (search !== "" ? filteredChats : sortedChats).map(chat => 
                   <ChatItem 
+                    {...chat}
                     id={`${kind}-chats`}
-                    kind={kind}
-                    key={i}
-                    selected={
-                      !!(isUserSelected && !isGroup ? 
-                      "user" in chat && (selectedChat?.user.name === chat.user.name) :
-                      (isGroupSelected && "group" in chat) &&
-                      selectedChat?.group.id === chat.group.id)
-                    }
-                    chat={chat}
+                    key={getChatId(chat)}
+                    selected={selectedId === getChatId(chat)}
                     onClick={e => {
                       const target = e.target as HTMLElement;
 
                       if (target.classList.contains("chat-menu-arrow") || target.matches(".chat-menu-arrow *")) return;
 
                       setSelectedChatID(() => {
-                        if ("status" in chat) return { name: chat.user.name };
+                        if (chat.kind === "user") return { name: chat.chat.user.name };
 
-                        return { id: chat.group.id };
+                        return { id: chat.chat.group.id };
                       })
                     }}
                   />

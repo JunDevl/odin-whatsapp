@@ -8,21 +8,19 @@ import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { editMessage } from "../../actions";
 import { ErrorBoundary } from "react-error-boundary";
 import ChatDetailModal  from "./ChatDetailModal/ChatDetailModal";
-import type { DmUsers, MessageResponse, UserChatMessages, UserGroups } from "../../utils";
+import type { ChatByKind, MessageResponse, UserChatMessages } from "../../utils";
 import type { EntityKind } from "@packages/utils";
 import { deleteMesssages } from "../../actions";
 import { chatMessagesQueryOptions, loggedUserQueryOptions } from "../../query-options";
 
-type Props<T extends EntityKind> = T extends "user" ? {
-  kind: T
-  selectedChat: DmUsers[number]
-} : {
-  kind: T
-  selectedChat: UserGroups[number]
-}
+type SelectedChatKind = {
+  [K in EntityKind]: { kind: K; selectedChat: ChatByKind[K] };
+}[EntityKind];
 
-const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
-  const isUserChat = "user" in selectedChat;
+type Props = SelectedChatKind
+
+const Chat = ({kind, selectedChat}: Props) => {
+  const isUserChat = kind === "user";
 
   const queryClient = useQueryClient();
   const {data: user} = useSuspenseQuery(loggedUserQueryOptions);
@@ -56,10 +54,10 @@ const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
   const handleMessageDeleteBulk = async () => {
     const messagesIds = Array.from(selectedMessagesIndex).map(i => messages[i].message.id);
 
-    const deletedMessages = await deleteMesssages(messagesIds, "user" in selectedChat ? {name: selectedChat.user.name} : {id: selectedChat.group.id});
+    const deletedMessages = await deleteMesssages(messagesIds, isUserChat ? {name: selectedChat.user.name} : {id: selectedChat.group.id});
 
     queryClient.setQueryData(
-      chatMessagesQueryOptions(kind, "user" in selectedChat ? selectedChat.user.name : selectedChat.group.id).queryKey,
+      chatMessagesQueryOptions(kind, isUserChat ? selectedChat.user.name : selectedChat.group.id).queryKey,
       (prevChatMessages) => {
         if (!prevChatMessages) return;
 
@@ -79,9 +77,9 @@ const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
         message: MessageResponse, 
         messageIndex: number,
       ) => {
-      const isUserSelected = "user" in selectedChat;
+      const isUserSelected = isUserChat;
 
-      const deletedMessages = await deleteMesssages([message.id], "user" in selectedChat ? {name: selectedChat.user.name} : {id: selectedChat.group.id});
+      const deletedMessages = await deleteMesssages([message.id], isUserChat ? {name: selectedChat.user.name} : {id: selectedChat.group.id});
 
       const deletedSingleMessage = deletedMessages[0]!;
 
@@ -109,9 +107,9 @@ const Chat = <T extends EntityKind,>({kind, selectedChat}: Props<T>) => {
       messageIndex: number,
       newContent: string
     ) => {
-      const isUserSelected = "user" in selectedChat;
+      const isUserSelected = isUserChat;
 
-      const editedMessage = await editMessage(message.id, newContent, "user" in selectedChat ? {name: selectedChat.user.name} : {id: selectedChat.group.id})
+      const editedMessage = await editMessage(message.id, newContent, isUserChat ? {name: selectedChat.user.name} : {id: selectedChat.group.id})
 
       queryClient.setQueryData(
         chatMessagesQueryOptions(kind, isUserSelected ? selectedChat.user.name : selectedChat.group.id).queryKey,

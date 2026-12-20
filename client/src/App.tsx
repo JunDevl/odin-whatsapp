@@ -1,24 +1,27 @@
 import { Outlet } from "react-router";
 import Menu from "./components/Menu/Menu";
-import { SelectedChatContext } from "./utils";
+import { LocalStorageHandler, SelectedChatContext } from "./utils";
 import type { DmUsers, MessageResponse, UserChatMessages, SelectedChatID } from "./utils"
 import { useEffect, useState } from "react";
-import { useSuspenseQuery } from "@tanstack/react-query";
 import { socket } from "./actions";
-import type { Status } from "@packages/utils";
 import { ErrorBoundary } from "react-error-boundary";
 import { queryClient } from "./main";
-import { chatMessagesQueryOptions, userDmsQueryOptions, userFriendsQueryOptions, userGroupsQueryOptions } from "./query-options";
+import { chatMessagesQueryOptions, userDmsQueryOptions } from "./query-options";
 
 type RecieverChat = {id: string} | {name: string};
 
 const addMessageToChat = (newMessage: { message: MessageResponse }, reciever: RecieverChat) => {
   const isRecieverGroup = "id" in reciever;
   const {message} = newMessage;
+  const id = !isRecieverGroup ? message.sender.name : reciever.id;
   const kind = !isRecieverGroup ? "user" : "group";
+  const pluralKind = `${kind}s` as const;
+  const chatLimit = LocalStorageHandler.getItemTyped("chatLimit");
 
   const notifyUser = () => {
-    if (Notification.permission === "granted") 
+    const chatState = chatLimit && chatLimit[pluralKind] && chatLimit[pluralKind][id]
+
+    if (Notification.permission === "granted" && chatState ? chatState !== "silenced" : true) 
       new Notification(
         `${message.sender.profile_name} sent:`, 
         { 
@@ -43,7 +46,7 @@ const addMessageToChat = (newMessage: { message: MessageResponse }, reciever: Re
   }
 
   queryClient.setQueryData(
-    chatMessagesQueryOptions(kind, !isRecieverGroup ? message.sender.name : reciever.id).queryKey,
+    chatMessagesQueryOptions(kind, id).queryKey,
     (prevChatMessages) => {
       if (!prevChatMessages) return;
 
@@ -137,88 +140,6 @@ socket.on(
 const App = () => {
   const [selectedChatID, setSelectedChatID] = useState<SelectedChatID | null>(null);
   const selectedChatState = {selectedChatID, setSelectedChatID};
-
-  const groups = useSuspenseQuery(userGroupsQueryOptions);
-
-  const dmUsers = useSuspenseQuery(userDmsQueryOptions);
-
-  const friends = useSuspenseQuery(userFriendsQueryOptions);
-
-  useEffect(() => {
-    if (dmUsers.error) return;
-
-    const {data} = dmUsers;
-
-    data.forEach(({user}, i) => {
-      socket.on(`status:${user.name}`, (status: Status) => {
-        return queryClient.setQueryData(
-          userDmsQueryOptions.queryKey, 
-          (prevUsers) => {
-            if (!prevUsers) return;
-
-            const newUsers = [...prevUsers];
-
-            const newUser = {...prevUsers[i]};
-
-            newUsers[i] = newUser;
-
-            newUser.status = status;
-
-            return newUsers;
-          }
-        )
-      })
-    })
-
-    // messageEventsSocketInit();
-
-    return () => {
-      data.forEach(({user}) => socket.off(`status:${user.name}`));
-    }
-  }, [dmUsers])
-
-  useEffect(() => {
-    if (groups.error) return;
-
-    // const {data} = groups;
-
-    // //TODO: IMPLEMENT THIS IN THE GROUP CHAT COMPONENT!
-
-    // data.forEach(({group}, i) => {
-    //   socket.on(
-    //     `group:${group.id}:memberStatus`, 
-    //     (status: Status, memberName: string) => queryClient.setQueryData(
-    //       ["group_members", group.id], 
-    //       (prevMembers: GroupMemberResponse[]) => {
-    //         const newMembers = [...prevMembers];
-
-    //         const memberIndex = newMembers.findIndex(member => member.member.name === memberName);
-
-    //         newMembers[memberIndex].status = status;
-
-    //         return newMembers;
-    //       }
-    //     )
-    //   )
-
-    //   socket.on(
-    //     `group:${group.id}:memberJoined`, 
-    //     (status: Status, newMember: Friend) => queryClient.setQueryData(
-    //       ["group_members", group.id], 
-    //       (prevMembers: GroupMemberResponse[]) => [
-    //         ...prevMembers, {status, member: newMember}
-    //       ]
-    //     )
-    //   )
-    // })
-
-    return () => {
-      // data.forEach(({group}) => {
-      //   socket.off(`group:${group.id}:memberStatus`);
-      //   socket.off(`group:${group.id}:memberJoined`);
-      // });
-    };
-  }, [groups])
 
   useEffect(() => {
     if (!("Notification" in window) || Notification.permission !== "default") return;
