@@ -5,8 +5,8 @@ import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { userDmsQueryOptions, userFriendsQueryOptions } from "../../query-options";
 import { useContext, useEffect } from "react";
 import { SelectedChatContext } from "../../utils";
-import { socket } from "../../actions";
 import type { Status } from "@packages/utils";
+import { socket } from "../../socket";
 
 const Conversations = () => {
   const queryClient = useQueryClient();

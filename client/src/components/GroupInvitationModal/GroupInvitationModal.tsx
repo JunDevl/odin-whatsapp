@@ -45,18 +45,18 @@ const GroupInvitationModal = ({className, ...props}: Props) => {
 
                 if (joined instanceof PromiseError) throw new Error(joined.error);
 
-                await queryClient.fetchQuery(userGroupsQueryOptions)
+                queryClient.fetchQuery(userGroupsQueryOptions)
 
-                navigate("/chat/groups");
+                return await navigate("/chat/groups");
               }}
               className="button bg-primary-500 hover:bg-primary-600 active:bg-primary-400"
             >
               Join
             </button>
             <button 
-              onClick={() => {
+              onClick={async () => {
                 modal.current!.close();
-                navigate("/chat/groups");
+                return await navigate("/chat/groups");
               }}
               className="button"
             >

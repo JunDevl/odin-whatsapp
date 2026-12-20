@@ -71,11 +71,11 @@ const io = new Server(server, {
 io.use((socket, next) => {
   try {
     const rawCookies = socket.handshake.headers.cookie;
-    if (!rawCookies) return next(new Error('No cookies sent'));
+    if (!rawCookies) return next();
 
     const parsed = cookie.parse(rawCookies);
     const token = parsed["session_token"];
-    if (!token) return next(new Error('Not authenticated'));
+    if (!token) return next();
 
     const payload = jwt.verify(token, process.env["SECRET_KEY"]!);
     socket.data.user = payload; // attach identity to the socket
@@ -112,167 +112,6 @@ type Reciever = { kind: "user", name: string } | { kind: "group", id: string };
 type AckFunction = (arg: {data: any} | {data: null, error: any}) => void;
 
 io.on("connection", socket => {
-  const user: User = socket.data.user;
-
-  connectedUsers.set(user.id, socket);
-
-  prisma.user.findUnique({ 
-    where: { id: user.id },
-    select: { groups: true }
-  }).then(userGroups => {
-    if (!userGroups || userGroups.groups.length === 0) return;
-
-    userGroups.groups.forEach(({groupId}) => {
-      socket.join(groupId);
-    })
-  })
-
-  const handleMessageSocketPropagation = async (eventName: string, message: Record<string, any>, recieverIdentification: string, recieverKind: EntityKind, ack: AckFunction) => {
-    const eventEmitPayload = [
-      message, 
-      { [recieverKind === "user" ? "name" : "id"]: recieverIdentification }
-    ]
-
-    if (recieverKind === "group") {
-      if (!socket.rooms.has(recieverIdentification)) socket.join(recieverIdentification);
-
-      socket.broadcast.to(recieverIdentification).emit(eventName, ...eventEmitPayload)
-    } else {
-      const recieverUserId = await handleError(prisma.user.findUnique({
-        where: { name: recieverIdentification },
-        select: { id: true }
-      }))
-
-      if (recieverUserId instanceof PromiseError) return ack({
-        data: null,
-        error: recieverUserId.error
-      })
-
-      if (!recieverUserId) return ack({
-        data: null,
-        error: `Unable to find ${recieverIdentification} user ID.`
-      })
-
-      const connectedReciever = connectedUsers.get(recieverUserId.id);
-
-      if (connectedReciever) io.to(connectedReciever.id).emit(eventName, ...eventEmitPayload);
-    }
-
-    ack({ data: message });
-  }
-
-  socket.on("createMessage", async (content: string, reciever: Reciever, file: {fileName: string, sizeBytes: number} | null, attachment: Buffer | null, ack: AckFunction) => {
-    const { kind: recieverKind } = reciever;
-    const recieverIdentification = recieverKind === "user" ? reciever.name : reciever.id;
-
-    const recieverExists = await handleError(
-      recieverKind === "user" ?
-      
-      prisma.user.findUnique({
-        where: { name: recieverIdentification },
-        select: { id: true }
-      }) :
-
-      prisma.group.findUnique({
-        where: { id: recieverIdentification },
-        select: { id: true }
-      })
-    )
-
-    if (recieverExists instanceof PromiseError) return ack({
-      data: null,
-      error: recieverExists.error
-    });
-
-    if (!recieverExists) return ack({
-      data: null,
-      error: `Reciever (${recieverKind}) ${recieverIdentification} doesn't exist.`
-    });
-
-    const createdMessage = await handleError(
-      createMessage(user.id, content, { kind: recieverKind, id: recieverExists.id }, file)
-    );
-
-    if (createdMessage instanceof PromiseError) return ack({
-      data: null,
-      error: createdMessage.error
-    })
-
-    if (attachment) {
-      const { error } = await supabase.storage
-        .from("messages-files")
-        .upload(`/${createdMessage.id}/${file!.fileName}`, attachment);
-
-      if (error) return ack({
-        data: null,
-        error
-      })
-    }
-
-    const message = { message: createdMessage };
-
-    handleMessageSocketPropagation("recieveMessage", message, recieverIdentification, recieverKind, ack);
-  })
-
-  socket.on("editMessage", async (id: string, content: string, reciever: Reciever, ack: AckFunction) => {
-    const {kind: recieverKind} = reciever;
-    const recieverIdentification = recieverKind === "user" ? reciever.name : reciever.id;
-
-    const targetMessage = await handleError(prisma.message.findUnique({
-      where: { id },
-      include: { messageToGroups: true }
-    }))
-
-    if (targetMessage instanceof PromiseError) return ack({
-      data: null,
-      error: targetMessage.error
-    });
-
-    if (!targetMessage) return ack({
-      data: null,
-      error: `Message of id ${id} is non-existent`
-    })
-
-    const editedMessage = await handleError(updateMessage(id, content));
-
-    if (editedMessage instanceof PromiseError) return ack({
-      data: null,
-      error: editedMessage.error
-    })
-
-    const message = { message: editedMessage };
-
-    handleMessageSocketPropagation("editMessage", message, recieverIdentification, recieverKind, ack);
-  })
-
-  socket.on("deleteMessages", async (ids: string[], reciever: Reciever, ack: AckFunction) => {
-    const {kind: recieverKind} = reciever;
-    const recieverIdentification = recieverKind === "user" ? reciever.name : reciever.id;
-
-    const targetMessages = await handleError(prisma.message.findMany({
-      where: { id: { in: ids } }
-    }))
-
-    if (targetMessages instanceof PromiseError) return ack({
-      data: null,
-      error: targetMessages.error
-    });
-
-    if (targetMessages.length === 0) return ack({
-      data: null,
-      error: `Messages of ids: ${ids} are non-existent`
-    })
-
-    const deletedMessages = await handleError(deleteMessages(ids));
-
-    if (deletedMessages instanceof PromiseError) return ack({
-      data: null,
-      error: deletedMessages.error
-    })
-
-    handleMessageSocketPropagation("deleteMessages", deletedMessages, recieverIdentification, recieverKind, ack);
-  })
-
   socket.on("login", async (username: string, ack: AckFunction) => {
     const user = await handleError(prisma.user.findUnique({ where: { name: username }, select: { id: true } }));
 
@@ -287,31 +126,188 @@ io.on("connection", socket => {
     ack({data: true});
   })
 
-  socket.on("logout", async (username: string, ack: AckFunction) => {
-    const user = await handleError(prisma.user.findUnique({ where: { name: username }, select: { id: true } }));
+  const user: User | null = socket.data.user;
 
-    if (user instanceof PromiseError) return ack({data: null, error: user.error});
+  if (user) {
+    connectedUsers.set(user.id, socket);
 
-    if (!user) return ack({data: null, error: null});
+    prisma.user.findUnique({ 
+      where: { id: user.id },
+      select: { groups: true }
+    }).then(userGroups => {
+      if (!userGroups || userGroups.groups.length === 0) return;
 
-    connectedUsers.delete(user.id);
+      userGroups.groups.forEach(({groupId}) => {
+        socket.join(groupId);
+      })
+    })
 
-    io.emit(`status:${username}`, "offline");
+    const handleMessageSocketPropagation = async (eventName: string, message: Record<string, any>, recieverIdentification: string, recieverKind: EntityKind, ack: AckFunction) => {
+      const eventEmitPayload = [
+        message, 
+        { [recieverKind === "user" ? "name" : "id"]: recieverIdentification }
+      ]
 
-    ack({data: true});
-  })
+      if (recieverKind === "group") {
+        if (!socket.rooms.has(recieverIdentification)) socket.join(recieverIdentification);
 
-  socket.on("disconnect", () => {
-    console.log(`Disconnected user: ${user.name} of ID: ${user.id}`);
+        socket.broadcast.to(recieverIdentification).emit(eventName, ...eventEmitPayload)
+      } else {
+        const recieverUserId = await handleError(prisma.user.findUnique({
+          where: { name: recieverIdentification },
+          select: { id: true }
+        }))
 
-    connectedUsers.delete(user.id);
+        if (recieverUserId instanceof PromiseError) return ack({
+          data: null,
+          error: recieverUserId.error
+        })
 
-    io.emit(`status:${user.name}`, "offline");
-  })
+        if (!recieverUserId) return ack({
+          data: null,
+          error: `Unable to find ${recieverIdentification} user ID.`
+        })
 
-  console.log(`Connected user: ${user.name}`);
+        const connectedReciever = connectedUsers.get(recieverUserId.id);
 
-  io.emit(`status:${user.name}`, "online");
+        if (connectedReciever) io.to(connectedReciever.id).emit(eventName, ...eventEmitPayload);
+      }
+
+      ack({ data: message });
+    }
+
+    socket.on("createMessage", async (content: string, reciever: Reciever, file: {fileName: string, sizeBytes: number} | null, attachment: Buffer | null, ack: AckFunction) => {
+      const { kind: recieverKind } = reciever;
+      const recieverIdentification = recieverKind === "user" ? reciever.name : reciever.id;
+
+      const recieverExists = await handleError(
+        recieverKind === "user" ?
+        
+        prisma.user.findUnique({
+          where: { name: recieverIdentification },
+          select: { id: true }
+        }) :
+
+        prisma.group.findUnique({
+          where: { id: recieverIdentification },
+          select: { id: true }
+        })
+      )
+
+      if (recieverExists instanceof PromiseError) return ack({
+        data: null,
+        error: recieverExists.error
+      });
+
+      if (!recieverExists) return ack({
+        data: null,
+        error: `Reciever (${recieverKind}) ${recieverIdentification} doesn't exist.`
+      });
+
+      const createdMessage = await handleError(
+        createMessage(user.id, content, { kind: recieverKind, id: recieverExists.id }, file)
+      );
+
+      if (createdMessage instanceof PromiseError) return ack({
+        data: null,
+        error: createdMessage.error
+      })
+
+      if (attachment) {
+        const { error } = await supabase.storage
+          .from("messages-files")
+          .upload(`/${createdMessage.id}/${file!.fileName}`, attachment);
+
+        if (error) return ack({
+          data: null,
+          error
+        })
+      }
+
+      const message = { message: createdMessage };
+
+      handleMessageSocketPropagation("recieveMessage", message, recieverIdentification, recieverKind, ack);
+    })
+
+    socket.on("editMessage", async (id: string, content: string, reciever: Reciever, ack: AckFunction) => {
+      const {kind: recieverKind} = reciever;
+      const recieverIdentification = recieverKind === "user" ? reciever.name : reciever.id;
+
+      const targetMessage = await handleError(prisma.message.findUnique({
+        where: { id },
+        include: { messageToGroups: true }
+      }))
+
+      if (targetMessage instanceof PromiseError) return ack({
+        data: null,
+        error: targetMessage.error
+      });
+
+      if (!targetMessage) return ack({
+        data: null,
+        error: `Message of id ${id} is non-existent`
+      })
+
+      const editedMessage = await handleError(updateMessage(id, content));
+
+      if (editedMessage instanceof PromiseError) return ack({
+        data: null,
+        error: editedMessage.error
+      })
+
+      const message = { message: editedMessage };
+
+      handleMessageSocketPropagation("editMessage", message, recieverIdentification, recieverKind, ack);
+    })
+
+    socket.on("deleteMessages", async (ids: string[], reciever: Reciever, ack: AckFunction) => {
+      const {kind: recieverKind} = reciever;
+      const recieverIdentification = recieverKind === "user" ? reciever.name : reciever.id;
+
+      const targetMessages = await handleError(prisma.message.findMany({
+        where: { id: { in: ids } }
+      }))
+
+      if (targetMessages instanceof PromiseError) return ack({
+        data: null,
+        error: targetMessages.error
+      });
+
+      if (targetMessages.length === 0) return ack({
+        data: null,
+        error: `Messages of ids: ${ids} are non-existent`
+      })
+
+      const deletedMessages = await handleError(deleteMessages(ids));
+
+      if (deletedMessages instanceof PromiseError) return ack({
+        data: null,
+        error: deletedMessages.error
+      })
+
+      handleMessageSocketPropagation("deleteMessages", deletedMessages, recieverIdentification, recieverKind, ack);
+    })
+
+    socket.on("disconnect", () => {
+      console.log(`Disconnected user: ${user.name} of ID: ${user.id}`);
+
+      connectedUsers.delete(user.id);
+
+      io.emit(`status:${user.name}`, "offline");
+    })
+
+    socket.on("logout", async (ack: AckFunction) => {
+      connectedUsers.delete(user.id);
+
+      io.emit(`status:${user.name}`, "offline");
+
+      ack({data: true});
+    })
+
+    console.log(`Connected user: ${user.name} of ID: ${user.id}`);
+
+    io.emit(`status:${user.name}`, "online");
+  }
 })
 
 if (!process.env.VERCEL) {

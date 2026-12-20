@@ -55,6 +55,9 @@ const ChatList = ({ kind, chats, selectedChat }: Props) => {
 
     if (!chat1Messages || !chat2Messages) return 0;
 
+    if (chat1Messages.messages.length === 0) return 1;
+    if (chat2Messages.messages.length === 0) return -1;
+
     const lastChat1MessageDate = new Date(chat1Messages.messages[chat1Messages.messages.length-1].message.sentAt);
     const lastChat2MessageDate = new Date(chat2Messages.messages[chat2Messages.messages.length-1].message.sentAt);
 
@@ -101,7 +104,7 @@ const ChatList = ({ kind, chats, selectedChat }: Props) => {
         className="new-chat flex h-10 gap-2 justify-center items-center hover:bg-primary-500 active:bg-primary-400 bg-dark-400 m-0.5 rounded-full"
       >
         {isUser && 
-          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-6">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-8">
             <use href="/icons.svg#add-user"/>
           </svg>
         }
@@ -128,7 +131,7 @@ const ChatList = ({ kind, chats, selectedChat }: Props) => {
                     onClick={e => {
                       const target = e.target as HTMLElement;
 
-                      if (target.classList.contains("chat-menu-arrow") || target.matches(".chat-menu-arrow *")) return;
+                      if (target.classList.contains("chat-menu-arrow") || target.matches(".chat-menu-arrow *, .context-menu, .context-menu *")) return;
 
                       setSelectedChatID(() => {
                         if (chat.kind === "user") return { name: chat.chat.user.name };

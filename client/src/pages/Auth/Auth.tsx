@@ -37,7 +37,7 @@ const Auth = () => {
 
     queryClient.fetchQuery(loggedUserQueryOptions);
 
-    navigate("/chat/dms");
+    return await navigate("/chat/dms");
   }
 
   return (<>{user ? <Navigate to="/chat/dms" replace/> : 

@@ -137,7 +137,7 @@ const Profile = () => {
 
               queryClient.setQueryData(loggedUserQueryOptions.queryKey, null);
 
-              return navigate("/auth");
+              return await navigate("/auth");
             }}
             className="button bg-dark-400 hover:bg-dark-300 active:bg-dark-500"
             type={isEditing ? "submit" : "button"}

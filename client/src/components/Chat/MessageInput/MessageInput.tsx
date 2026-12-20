@@ -53,6 +53,9 @@ const MessageInput = ({ kind, chat }: Props) => {
           const newMessages = [...prevChatMessages.messages, newMessage];
 
           newChatMessages.messages = newMessages;
+          
+          setText("");
+          setAttachment(null);
 
           return newChatMessages;
         }
@@ -99,9 +102,6 @@ const MessageInput = ({ kind, chat }: Props) => {
     const messageFile = attachment;
 
     await sendMessage({content: messageContent, chat: isUser ? {name: chat.user.name} : {id: chat.group.id}, attachment: messageFile});
-
-    setText("");
-    setAttachment(null);
   }
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -193,7 +193,7 @@ const MessageInput = ({ kind, chat }: Props) => {
               id="content" 
               ref={input}
               value={text}
-              required={true}
+              required={!attachment}
               placeholder="Write a message"
               // wrap="hard"
               onInput={handleInput}

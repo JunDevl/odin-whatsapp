@@ -1,13 +1,6 @@
-import { io } from "socket.io-client";
+import { socket, type WSAckResponse } from "./socket";
 import type { GroupMemberResponse, MessageResponse, LoggedUserResponse, UserFriends, UserGroups, GroupResponse, DmUsers, UserChatMessages } from "./utils";
 import type { EntityKind } from "@packages/utils";
-
-export const socket = io(`${import.meta.env["PROD"] ? "wss" : "ws"}://${import.meta.env["VITE_SERVER_PATH"]}`, {
-  withCredentials: true,
-  transports: ["websocket"]
-});
-
-type WSAckResponse<T> = { data: T } | { data: null, error: any };
 
 const ORIGIN_API_URL = `${import.meta.env["PROD"] ? "https" : "http"}://${import.meta.env["VITE_SERVER_PATH"]}/api`
 
@@ -84,7 +77,7 @@ export const logoutUser = async () => {
 
   const {username} = await logoutResponse.json() as {username: string};
 
-  const ok = await socket.emitWithAck("logout", username);
+  const ok = await socket.emitWithAck("logout");
 
   return ok;
 }

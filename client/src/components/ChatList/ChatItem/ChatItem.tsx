@@ -44,7 +44,7 @@ const ChatItem = ({ kind, selected, chat, className, ...props }: Props) => {
   }
 
   const handleSilenceChat = () => {
-    let result: ReturnType<typeof LocalStorageHandler["getItemTyped"]>
+    let result = LocalStorageHandler.getItemTyped("chatLimit");
 
     if (chatLimit === "silenced") {
       result = {...result, [pluralKind]: { ...result![pluralKind], [id]: null } };
@@ -64,12 +64,12 @@ const ChatItem = ({ kind, selected, chat, className, ...props }: Props) => {
   return (
     <li 
       {...props}
-      className={cn(`chat-item ${kind} relative hover:bg-dark-300 cursor-pointer data-[selected=true]:bg-dark-300 p-2 rounded-md flex items-center gap-3 h-14`, className)} 
+      className={cn(`chat-item ${kind} relative hover:bg-dark-300 cursor-pointer data-[selected=true]:bg-dark-300 p-2 rounded-md flex items-center gap-2 h-14`, className)} 
       data-selected={selected}
       onMouseEnter={() => setHovering(true)}
       onMouseLeave={() => setHovering(false)}
     >
-      <div className="chat_id flex flex-1 items-center gap-8">
+      <div className="chat_id flex flex-1 items-center gap-6">
         <span 
           className={cn(
             `status block size-9 rounded-full`, 
@@ -78,18 +78,20 @@ const ChatItem = ({ kind, selected, chat, className, ...props }: Props) => {
             "bg-semantic-ok-600" : "bg-dark-200"
           )}
         ></span>
-        <div className="name flex flex-col justify-center items-start flex-1">
-          <div className="text-md">
-            <span>{isUser ?
+        <div className="name flex-1 flex flex-col justify-center">
+          <div className="text-md flex-1 flex justify-between items-center">
+            <span className="text-left flex-1">{isUser ?
               chat.user.profile_name :
               chat.group.name
             }</span>
             <span>{isFriend &&
-              " F"
+              <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" className="w-3.5">
+                <use href="/icons.svg#user"/>
+              </svg>
             }</span>
           </div>
           {isUser && 
-            <span className="text-[0.8rem] text-light-900">
+            <span className="text-left text-[0.8rem] text-light-900">
               @{chat.user.name}
             </span>
           }
@@ -112,9 +114,9 @@ const ChatItem = ({ kind, selected, chat, className, ...props }: Props) => {
           selectArrowIcon.current!.classList.toggle("open");
         }}
       >
-        <MenuItem name={`${chatLimit === "silenced" && "un"}silence`} onClick={handleSilenceChat}>
+        <MenuItem name={`${chatLimit === "silenced" ? "enable" : "disable"} notifications`} onClick={handleSilenceChat}>
           <svg xmlns="http://www.w3.org/2000/svg">
-            <use href="/icons.svg#silence"/>
+            {chatLimit === "silenced" ? <use href="/icons.svg#silenced"/> : <use href="/icons.svg#unsilenced"/>}
           </svg>
         </MenuItem>
         {isUser &&
