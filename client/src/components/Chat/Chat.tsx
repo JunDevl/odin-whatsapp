@@ -280,7 +280,7 @@ const Chat = ({kind, selectedChat}: Props) => {
           </button>
         </div>
       </dialog>
-      <MessageInput kind={kind} chat={selectedChat}/>
+      <MessageInput kind={kind as any} chat={selectedChat as any}/>
     </div>
   )
 }
