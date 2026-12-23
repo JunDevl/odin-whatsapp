@@ -1,48 +1,44 @@
 import "./chatlist.css";
-import { Suspense, useContext, useRef, useState, type InputEvent } from "react";
+import { Suspense, useContext, useEffect, useRef, useState, type InputEvent } from "react";
 import { SelectedChatContext } from "../../utils";
-import type { ChatByKind, ChatKind, DmUsers, ExactEntityKind, UserChatMessages, UserFriends, UserGroups } from "../../utils"
+import type { ChatKind, DmUsers, UserChatMessages, UserGroups } from "../../utils"
 import NewChatModal from "../NewChatModal/NewChatModal";
 import type { EntityKind } from "@packages/utils";
 import ChatItem from "./ChatItem/ChatItem";
-import { useQueryClient } from "@tanstack/react-query";
-
-type ChatsByKind = ExactEntityKind<{
-  user: DmUsers;
-  group: UserGroups;
-}>;
-
-type ChatsKind = {
-  [K in EntityKind]: { 
-    kind: K; 
-    chats: ChatsByKind[K]; 
-    selectedChat: ChatByKind[K] | null | undefined;
-    friends: UserFriends
-  };
-}[EntityKind];
+import { useQueryClient, useSuspenseQuery, type UseSuspenseQueryResult } from "@tanstack/react-query";
+import { chatQueryOptions, userFriendsQueryOptions } from "../../query-options";
+import Spinner from "../Spinner/Spinner";
 
 const getChatId = (item: ChatKind) => 
   item.kind === "user" ? 
     item.chat.user.name : 
     item.chat.group.id;
 
-type Props = ChatsKind;
+type ChatsKind = {
+  [K in EntityKind]: {
+    kind: K;
+    search: string;
+  }
+}[EntityKind]
 
-const ChatList = ({ kind, chats, selectedChat }: Props) => {
+type ChatListProps = ChatsKind;
+
+const ChatList = ({kind, search}: ChatListProps) => {
+  const {selectedChat, setSelectedChat} = useContext(SelectedChatContext);
+
+  const isUserChats = kind === "user";
+
   const queryClient = useQueryClient();
 
-  const [search, setSearch] = useState("");
-  const {setSelectedChatID} = useContext(SelectedChatContext);
+  const {data: friends} = useSuspenseQuery(userFriendsQueryOptions);
 
-  const newChatModal = useRef<HTMLDialogElement>(null);
+  const {data: chats}: UseSuspenseQueryResult<DmUsers | UserGroups, Error> = useSuspenseQuery(chatQueryOptions(kind) as any);
 
-  const isUser = kind === "user";
+  const selectedId = selectedChat && (selectedChat.kind === "user" ? selectedChat.chat.user.name : selectedChat.chat.group.id);
 
-  const selectedId = selectedChat && (isUser ? selectedChat.user.name : selectedChat.group.id);
-
-  const items: ChatKind[] = isUser ? 
-    chats.map(chat => ({ kind, chat })) : 
-    chats.map(chat => ({ kind, chat }));
+  const items: ChatKind[] = isUserChats ? 
+    (chats as DmUsers).map(chat => ({ kind, chat })) : 
+    (chats as UserGroups).map(chat => ({ kind, chat }));
 
   const sortedChats = [...items].sort((chat1, chat2) => {
     const chat1Messages: UserChatMessages | undefined = queryClient.getQueryData(
@@ -84,6 +80,47 @@ const ChatList = ({ kind, chats, selectedChat }: Props) => {
     ) return true;
   }) : []
 
+  useEffect(() => {}, [friends])
+
+  return (<>
+    {chats.length > 0 && (search !== "" ? filteredChats : sortedChats).map(chat => 
+      <ChatItem 
+        {...chat}
+        id={`${kind}-chats`}
+        key={getChatId(chat)}
+        selected={selectedId === getChatId(chat)}
+        onClick={e => {
+          const target = e.target as HTMLElement;
+
+          if (target.classList.contains("chat-menu-arrow") || target.matches(".chat-menu-arrow *, .context-menu, .context-menu *")) return;
+
+          setSelectedChat(chat);
+        }}
+      />
+    )}
+    {(search !== "" && filteredChats.length === 0) && 
+      <li 
+        className={`chat-item ${kind} relative py-2`}
+      >
+        Search didn't match anything.
+      </li>
+    }
+  </>)
+}
+
+type ChatsContainerKind = {
+  kind: EntityKind; 
+};
+
+type ChatListContainerProps = ChatsContainerKind;
+
+const ChatListContainer = ({ kind }: ChatListContainerProps) => {
+  const [search, setSearch] = useState("");
+
+  const newChatModal = useRef<HTMLDialogElement>(null);
+
+  const isUser = kind === "user";
+
   const capitalKind = `${kind[0].toUpperCase()}${kind.slice(1)}`;
 
   const handleSearch = (e: InputEvent<HTMLInputElement>) => {
@@ -104,7 +141,7 @@ const ChatList = ({ kind, chats, selectedChat }: Props) => {
         className="new-chat flex h-10 gap-2 justify-center items-center hover:bg-primary-500 active:bg-primary-400 bg-dark-400 m-0.5 rounded-full"
       >
         {isUser && 
-          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-8">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-6">
             <use href="/icons.svg#add-user"/>
           </svg>
         }
@@ -120,35 +157,11 @@ const ChatList = ({ kind, chats, selectedChat }: Props) => {
           </button>
         </div>
         <ul id={`${kind}s`} className="flex flex-col gap-1 px-1.5">
-          <Suspense>
-            {
-              chats.length > 0 && (search !== "" ? filteredChats : sortedChats).map(chat => 
-                  <ChatItem 
-                    {...chat}
-                    id={`${kind}-chats`}
-                    key={getChatId(chat)}
-                    selected={selectedId === getChatId(chat)}
-                    onClick={e => {
-                      const target = e.target as HTMLElement;
-
-                      if (target.classList.contains("chat-menu-arrow") || target.matches(".chat-menu-arrow *, .context-menu, .context-menu *")) return;
-
-                      setSelectedChatID(() => {
-                        if (chat.kind === "user") return { name: chat.chat.user.name };
-
-                        return { id: chat.chat.group.id };
-                      })
-                    }}
-                  />
-                )
-            }
-            {(search !== "" && filteredChats.length === 0) && 
-              <li 
-                className={`chat-item ${kind} relative py-2`}
-              >
-                Search didn't match anything.
-              </li>
-            }
+          <Suspense fallback={<Spinner className="size-8 self-center mt-4"/>}>
+            <ChatList
+              kind={kind}
+              search={search}
+            />
           </Suspense>
         </ul>
       </div>
@@ -156,4 +169,4 @@ const ChatList = ({ kind, chats, selectedChat }: Props) => {
   )
 }
 
-export default ChatList
+export default ChatListContainer

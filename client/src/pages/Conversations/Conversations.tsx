@@ -1,23 +1,19 @@
 import Chat from "../../components/Chat/Chat";
-import ChatList from "../../components/ChatList/ChatList";
+import ChatListContainer from "../../components/ChatList/ChatList";
 import UnselectedChat from "../../components/UnselectedChat/UnselectedChat";
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { userDmsQueryOptions, userFriendsQueryOptions } from "../../query-options";
+import { useQueryClient, useSuspenseQuery, type UseSuspenseQueryResult } from "@tanstack/react-query";
+import { chatQueryOptions } from "../../query-options";
 import { useContext, useEffect } from "react";
-import { SelectedChatContext } from "../../utils";
+import { SelectedChatContext, type DmUsers } from "../../utils";
 import type { Status } from "@packages/utils";
 import { socket } from "../../socket";
 
 const Conversations = () => {
   const queryClient = useQueryClient();
 
-  const {data: dmUsers} = useSuspenseQuery(userDmsQueryOptions);
+  const {data: dmUsers}: UseSuspenseQueryResult<DmUsers, Error> = useSuspenseQuery(chatQueryOptions("user") as any);
 
-  const {data: friends} = useSuspenseQuery(userFriendsQueryOptions);
-
-  const {selectedChatID} = useContext(SelectedChatContext);
-
-  const selectedChat = selectedChatID && dmUsers.find(({user}) => ("name" in selectedChatID && user.name === selectedChatID.name));
+  const {selectedChat} = useContext(SelectedChatContext);
 
   const kind = "user";
 
@@ -25,8 +21,8 @@ const Conversations = () => {
     dmUsers.forEach(({user}, i) => {
       socket.on(`status:${user.name}`, (status: Status) => {
         return queryClient.setQueryData(
-          userDmsQueryOptions.queryKey, 
-          prevUsers => {
+          chatQueryOptions("user").queryKey as any, 
+          (prevUsers: any) => {
             if (!prevUsers || prevUsers.length === 0) return;
 
             const newUsers = [...prevUsers];
@@ -50,18 +46,11 @@ const Conversations = () => {
 
   return (
     <>
-      <ChatList 
-        kind={kind}
-        chats={dmUsers} 
-        selectedChat={selectedChat}
-        friends={friends}
-      />
-      {selectedChat ? 
+      <ChatListContainer kind={kind}/>
+      {selectedChat && selectedChat.kind === "user" ? 
         <Chat 
-          key={selectedChat ? `${kind}-${selectedChat.user.name}` : null}
-          kind={kind}
-          selectedChat={selectedChat}
-        /> : <UnselectedChat kind="user"/>}
+          key={`${kind}-${selectedChat.chat.user.name}`}
+        /> : <UnselectedChat kind={kind}/>}
     </>
   )
 }

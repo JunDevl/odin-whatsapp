@@ -1,9 +1,9 @@
-import { useEffect } from "react";
-import { cn } from "../../../utils";
+import { useContext, useEffect } from "react";
+import { cn, SelectedChatContext } from "../../../utils";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import type { ComponentProps, RefObject } from "react";
-import type { DmUsers, UserGroups } from "../../../utils";
+import type { UserGroups } from "../../../utils";
 import type { Status } from "@packages/utils";
 import { groupMembersQueryOptions } from "../../../query-options";
 import { socket } from "../../../socket";
@@ -77,13 +77,12 @@ const GroupDetails = ({chat}: GroupDetailsProps) => {
 
 type Props = {
   ref: RefObject<HTMLDialogElement | null>
-  chat: UserGroups[number] | DmUsers[number]
 } & Omit<ComponentProps<"dialog">, "className" | "ref">
 
-const ChatDetailModal = ({chat, ...props}: Props) => {
-  const isUserSelected = "user" in chat;
+const ChatDetailModal = ({...props}: Props) => {
+  const {selectedChat} = useContext(SelectedChatContext);
 
-  const kind = "user" in chat ? "user" : "group";
+  const {kind, chat} = selectedChat!;
 
   const modal = props.ref;
 
@@ -91,11 +90,11 @@ const ChatDetailModal = ({chat, ...props}: Props) => {
     <dialog {...props} className="modal open:flex flex-col">
       {kind === "user" && 
         <>
-          <p>{isUserSelected && chat.user.profile_name}</p>
-          <p>{isUserSelected && chat.user.name}</p>
+          <p>{chat.user.profile_name}</p>
+          <p>{chat.user.name}</p>
         </>
       }
-      {kind == "group" && <GroupDetails chat={chat as any}/>}
+      {kind == "group" && <GroupDetails chat={chat}/>}
       <button 
         onClick={() => modal.current!.close()}
         className="button hover:bg-dark-300 active:bg-dark-400 self-center mt-5"

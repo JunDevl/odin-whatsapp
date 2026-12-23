@@ -5,8 +5,8 @@ import type { ChatKind, ChatLimit } from "../../../utils";
 import { useRef, useState, type ComponentProps } from "react";
 import { ContextMenu, MenuItem } from "../../ContextMenu/ContextMenu";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { userDmsQueryOptions, userFriendsQueryOptions } from "../../../query-options";
-import { addFriend } from "../../../actions";
+import { userFriendsQueryOptions } from "../../../query-options";
+import { addFriend, removeFriend } from "../../../actions";
 
 type Props = {
   selected: boolean
@@ -33,14 +33,35 @@ const ChatItem = ({ kind, selected, chat, className, ...props }: Props) => {
 
   const queryClient = useQueryClient();
 
-  const isFriend = isUser ? !!friends.find(friend => friend.friendUser.name === chat.user.name) : null;
+  const friendIndex = isUser ? friends.findIndex(friend => friend.friendUser.name === chat.user.name) : null;
+  const isUserFriend = friendIndex !== null && friendIndex !== -1;
 
   const handleAddFriend = async () => {
     if (!isUser) return;
 
     await addFriend(chat.user.name);
 
-    await Promise.all([queryClient.fetchQuery(userFriendsQueryOptions), queryClient.fetchQuery(userDmsQueryOptions)]);
+    queryClient.setQueryData(userFriendsQueryOptions.queryKey, prevFriends => {
+      if (!prevFriends) return;
+
+      const newFriends = [...prevFriends, {friendUser: chat.user}];
+
+      return newFriends;
+    })
+  }
+
+  const handleRemoveFriend = async () => {
+    if (!isUser) return;
+
+    await removeFriend(chat.user.name);
+
+    queryClient.setQueryData(userFriendsQueryOptions.queryKey, prevFriends => {
+      if (!prevFriends || !isUserFriend) return;
+
+      const newFriends = [...prevFriends].splice(friendIndex + 1);
+
+      return newFriends;
+    })
   }
 
   const handleSilenceChat = () => {
@@ -84,7 +105,7 @@ const ChatItem = ({ kind, selected, chat, className, ...props }: Props) => {
               chat.user.profile_name :
               chat.group.name
             }</span>
-            <span>{isFriend &&
+            <span>{isUserFriend &&
               <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" className="w-3.5">
                 <use href="/icons.svg#user"/>
               </svg>
@@ -121,11 +142,11 @@ const ChatItem = ({ kind, selected, chat, className, ...props }: Props) => {
         </MenuItem>
         {isUser &&
           <MenuItem 
-            name={`${isFriend ? "remove" : "add"} friend`}
-            onClick={!isFriend ? handleAddFriend : () => {} /*TODO: open remove friend modal*/}
+            name={`${isUserFriend ? "remove" : "add"} friend`}
+            onClick={!isUserFriend ? handleAddFriend : handleRemoveFriend}
           >
             <svg xmlns="http://www.w3.org/2000/svg">
-              <use href={`/icons.svg#${isFriend ? "delete-trash-can" : "add-user"}`}/>
+              <use href={`/icons.svg#${isUserFriend ? "remove-user" : "add-user"}`}/>
             </svg>
           </MenuItem>
         }

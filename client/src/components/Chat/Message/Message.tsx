@@ -14,7 +14,7 @@ type Props = {
   selected: boolean
   onMessageDelete: (message: MessageResponse, index: number) => void
   onMessageEdit: (message: MessageResponse, index: number, newContent: string) => Promise<unknown>
-  onSelect?: (index: number, selected: boolean) => void
+  onSelect?: (id: string, selected: boolean) => void
 }
 
 const Message = ({ message, user, index, selected, onMessageDelete, onMessageEdit, onSelect }: Props) => {
@@ -40,7 +40,7 @@ const Message = ({ message, user, index, selected, onMessageDelete, onMessageEdi
       className="select-message" 
       id={`select-button${index}`}
       checked={selected}
-      onChange={e => onSelect?.(index, e.target.checked)}
+      onChange={e => onSelect?.(message.id, e.target.checked)}
       hidden={hovering !== "row" && !selected}
     />;
 
@@ -76,7 +76,7 @@ const Message = ({ message, user, index, selected, onMessageDelete, onMessageEdi
         if (!isOwn && !selectCheckbox) return;
         if ((e.target as Element).closest("input, button, [popover], dialog")) return;
 
-        if (e.shiftKey && hovering === "row") onSelect?.(index, !selected);
+        if (e.shiftKey && hovering === "row") onSelect?.(message.id, !selected);
       }}
       ref={messageElement}
     >

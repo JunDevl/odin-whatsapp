@@ -4,7 +4,7 @@ import { useNavigate, useParams } from "react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { joinGroup } from "../../actions";
 import { ErrorBoundary } from "react-error-boundary";
-import { invitingGroupQueryOptions, userGroupsQueryOptions } from "../../query-options";
+import { chatQueryOptions, invitingGroupQueryOptions } from "../../query-options";
 import { handleError, PromiseError } from "@packages/utils";
 
 type Props = {
@@ -45,7 +45,7 @@ const GroupInvitationModal = ({className, ...props}: Props) => {
 
                 if (joined instanceof PromiseError) throw new Error(joined.error);
 
-                queryClient.fetchQuery(userGroupsQueryOptions)
+                queryClient.fetchQuery(chatQueryOptions("group") as any);
 
                 return await navigate("/chat/groups");
               }}

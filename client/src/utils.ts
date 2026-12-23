@@ -70,7 +70,7 @@ export class LocalStorageHandler extends Storage {
 
 // REACT UTILS
 
-export type UserFriends = {friendUser: Friend; status: Status}[];
+export type UserFriends = {friendUser: Friend}[];
 
 export type DmUsers = {user: Friend, status: Status}[];
 
@@ -89,16 +89,10 @@ export type ChatKind = {
 
 import { createContext } from "react";
 
-export type SelectedChatID = {
-  id: string // If it's a group
-} | {
-  name: string // If it's a user
-}
-
 export const SelectedChatContext = createContext<{
-  selectedChatID: SelectedChatID | null,
-  setSelectedChatID: Dispatch<React.SetStateAction<SelectedChatID | null>>
+  selectedChat: ChatKind | null,
+  setSelectedChat: Dispatch<React.SetStateAction<ChatKind | null>>
 }>({
-  selectedChatID: null,
-  setSelectedChatID: () => {}
+  selectedChat: null,
+  setSelectedChat: () => {}
 });

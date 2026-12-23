@@ -75,7 +75,7 @@ export const logoutUser = async () => {
 
   if (!logoutResponse.ok) throw new Error(await logoutResponse.text());
 
-  const {username} = await logoutResponse.json() as {username: string};
+  await logoutResponse.json();
 
   const ok = await socket.emitWithAck("logout");
 

@@ -2,76 +2,59 @@ import "./chat.css"
 
 import Message from "./Message/Message";
 import MessageInput from "./MessageInput/MessageInput";
-import { cn } from "../../utils";
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { cn, SelectedChatContext } from "../../utils";
+import { Suspense, useCallback, useContext, useEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { editMessage } from "../../actions";
 import { ErrorBoundary } from "react-error-boundary";
 import ChatDetailModal  from "./ChatDetailModal/ChatDetailModal";
-import type { ChatByKind, MessageResponse, UserChatMessages } from "../../utils";
-import type { EntityKind } from "@packages/utils";
+import type { ExactEntityKind, MessageResponse, UserChatMessages } from "../../utils";
 import { deleteMesssages } from "../../actions";
 import { chatMessagesQueryOptions, loggedUserQueryOptions } from "../../query-options";
+import Spinner from "../Spinner/Spinner";
 
-type SelectedChatKind = {
-  [K in EntityKind]: { kind: K; selectedChat: ChatByKind[K] };
-}[EntityKind];
+export type ChatIDByKind = ExactEntityKind<{
+  user: { name: string };
+  group: { id: string };
+}>;
 
-type Props = SelectedChatKind
+type MessageListProps = {
+  messagesList: RefObject<HTMLDivElement | null>
+  selectedMessagesIdState: [Set<string>, Dispatch<SetStateAction<Set<string>>>]
+}
 
-const Chat = ({kind, selectedChat}: Props) => {
+const MessageList = ({messagesList, selectedMessagesIdState}: MessageListProps) => {
+  const {selectedChat} = useContext(SelectedChatContext);
+
+  const {kind, chat} = selectedChat!;
+  
   const isUserChat = kind === "user";
 
+  const chatID = isUserChat ? chat.user.name : chat.group.id;
+
   const queryClient = useQueryClient();
+
+  const {data: {messages}} = useSuspenseQuery(chatMessagesQueryOptions(kind, chatID));
   const {data: user} = useSuspenseQuery(loggedUserQueryOptions);
 
-  const {data: {messages}, error} = useSuspenseQuery(chatMessagesQueryOptions(kind, isUserChat ? selectedChat.user.name : selectedChat.group.id));
+  const [selectedMessagesId, setSelectedMessagesId] = selectedMessagesIdState;
 
-  const details = useRef<HTMLDialogElement>(null);
-  const messagesList = useRef<HTMLDivElement>(null);
-  const [messagesTools, setMessagesTools] = useState<HTMLDialogElement | null>(null);
+  // const selectedMessages = new Map<number, MessageResponse>((() => {
+  //   const map: [[number, MessageResponse]] = ([] as unknown) as [[number, MessageResponse]];
 
-  const [selectedMessagesIndex, setSelectedMessagesIndex] = useState<Set<number>>(new Set());
-  let selectedMessagesHasThirdParty = false;
+  //   for (const index of Array.from(selectedMessagesIndex)) {
+  //     const messageObj = messages[index];
 
-  const selectedMessages = new Map<number, MessageResponse>((() => {
-    const map: [[number, MessageResponse]] = ([] as unknown) as [[number, MessageResponse]];
+  //     if (!messageObj) break;
 
-    for (const index of Array.from(selectedMessagesIndex)) {
-      const messageObj = messages[index];
+  //     const {message} = messageObj;
 
-      if (!messageObj) break;
-
-      const {message} = messageObj;
-
-      map.push([index, message]);
-      if (!(message.sender.name === user?.name)) selectedMessagesHasThirdParty = true;
-    }
+  //     map.push([index, message]);
+  //     if (!(message.sender.name === user?.name)) selectedMessagesHasThirdParty = true;
+  //   }
   
-    return map;
-  })());
-
-  const handleMessageDeleteBulk = async () => {
-    const messagesIds = Array.from(selectedMessagesIndex).map(i => messages[i].message.id);
-
-    const deletedMessages = await deleteMesssages(messagesIds, isUserChat ? {name: selectedChat.user.name} : {id: selectedChat.group.id});
-
-    queryClient.setQueryData(
-      chatMessagesQueryOptions(kind, isUserChat ? selectedChat.user.name : selectedChat.group.id).queryKey,
-      (prevChatMessages) => {
-        if (!prevChatMessages) return;
-
-        const newChatMessages: UserChatMessages = {...prevChatMessages};
-        const newMessages = [...newChatMessages.messages];
-
-        for (const [i, deletedMessage] of deletedMessages.entries()) newMessages[i] = { message: deletedMessage }
-
-        newChatMessages.messages = newMessages;
-
-        return newChatMessages;
-      }
-    )
-  }
+  //   return map;
+  // })());
 
   const handleSingleMessageDelete = useCallback(async (
         message: MessageResponse, 
@@ -79,12 +62,12 @@ const Chat = ({kind, selectedChat}: Props) => {
       ) => {
       const isUserSelected = isUserChat;
 
-      const deletedMessages = await deleteMesssages([message.id], isUserChat ? {name: selectedChat.user.name} : {id: selectedChat.group.id});
+      const deletedMessages = await deleteMesssages([message.id], isUserChat ? {name: chatID} : {id: chatID});
 
       const deletedSingleMessage = deletedMessages[0]!;
 
       queryClient.setQueryData(
-        chatMessagesQueryOptions(kind, isUserSelected ? selectedChat.user.name : selectedChat.group.id).queryKey,
+        chatMessagesQueryOptions(kind, isUserSelected ? chatID : chatID).queryKey,
         (prevChatMessages) => {
           if (!prevChatMessages) return;
 
@@ -109,10 +92,10 @@ const Chat = ({kind, selectedChat}: Props) => {
     ) => {
       const isUserSelected = isUserChat;
 
-      const editedMessage = await editMessage(message.id, newContent, isUserChat ? {name: selectedChat.user.name} : {id: selectedChat.group.id})
+      const editedMessage = await editMessage(message.id, newContent, isUserChat ? {name: chatID} : {id: chatID})
 
       queryClient.setQueryData(
-        chatMessagesQueryOptions(kind, isUserSelected ? selectedChat.user.name : selectedChat.group.id).queryKey,
+        chatMessagesQueryOptions(kind, isUserSelected ? chatID : chatID).queryKey,
         (prevChatMessages) => {
           if (!prevChatMessages) return;
 
@@ -130,13 +113,13 @@ const Chat = ({kind, selectedChat}: Props) => {
     [kind, selectedChat, queryClient]
   );
 
-  const handleMessageSelect = useCallback((index: number, selected: boolean) => {
-    setSelectedMessagesIndex(prev => {
-      if (prev.has(index) === selected) return prev;
+  const handleMessageSelect = useCallback((id: string, selected: boolean) => {
+    setSelectedMessagesId(prev => {
+      if (prev.has(id) === selected) return prev;
 
       const newSelected = new Set(prev);
 
-      if (selected) {newSelected.add(index)} else {newSelected.delete(index)};
+      if (selected) {newSelected.add(id)} else {newSelected.delete(id)};
 
       return newSelected;
     });
@@ -160,7 +143,7 @@ const Chat = ({kind, selectedChat}: Props) => {
     return () => {
       for (const {type, listener} of eventListeners) window.removeEventListener(type, listener);
     }
-  }, [selectedChat])
+  }, [selectedChat]);
 
   useEffect(() => {
     const list = messagesList.current!;
@@ -184,14 +167,66 @@ const Chat = ({kind, selectedChat}: Props) => {
     }
   }, [messages])
 
+  return (<>{messages.map(({message}, i) => 
+    <Message 
+      key={message.id}
+      user={user!} 
+      message={message} 
+      index={i}
+      selected={selectedMessagesId.has(message.id)}
+      onMessageDelete={handleSingleMessageDelete}
+      onMessageEdit={handleMessageEdit}
+      onSelect={handleMessageSelect}
+    />
+  )}</>)
+}
+
+const Chat = () => {
+  const {selectedChat} = useContext(SelectedChatContext);
+
+  const {kind, chat} = selectedChat!;
+
+  const isUserChat = kind === "user";
+
+  const queryClient = useQueryClient();
+
+  const chatID = isUserChat ? chat.user.name : chat.group.id;
+
+  const details = useRef<HTMLDialogElement>(null);
+  const messagesList = useRef<HTMLDivElement>(null);
+  const [messagesTools, setMessagesTools] = useState<HTMLDialogElement | null>(null);
+
+  const [selectedMessagesId, setSelectedMessagesId] = useState<Set<string>>(new Set());
+  const selectedMessagesHasThirdParty = false;
+
+  const handleMessageDeleteBulk = async () => {
+    const deletedMessages = await deleteMesssages(Array.from(selectedMessagesId), isUserChat ? {name: chatID} : {id: chatID});
+
+    queryClient.setQueryData(
+      chatMessagesQueryOptions(kind, isUserChat ? chatID : chatID).queryKey,
+      (prevChatMessages) => {
+        if (!prevChatMessages) return;
+
+        const newChatMessages: UserChatMessages = {...prevChatMessages};
+        const newMessages = [...newChatMessages.messages];
+
+        for (const [i, deletedMessage] of deletedMessages.entries()) newMessages[i] = { message: deletedMessage }
+
+        newChatMessages.messages = newMessages;
+
+        return newChatMessages;
+      }
+    )
+  }
+
   return (
     <div id="chat" className="flex flex-col flex-1 z-10">
-      <ChatDetailModal ref={details} chat={selectedChat}/>
+      <ChatDetailModal ref={details}/>
       <header id={`current-${kind}-details`} className="chat-header flex to-dark-500 shadow-2xl">
         <div className="details flex flex-1 cursor-pointer p-3 justify-center items-center gap-4" onClick={() => details.current!.showModal()}>
-          <div className={cn("chat-image rounded-full bg-amber-400 size-10", isUserChat && selectedChat.status === "online" ? "bg-semantic-ok-600" : "bg-dark-200")}></div>
+          <div className={cn("chat-image rounded-full bg-amber-400 size-10", isUserChat && chat.status === "online" ? "bg-semantic-ok-600" : "bg-dark-200")}></div>
           <h2 className="chat-name">
-            {isUserChat ? selectedChat.user.profile_name : selectedChat.group.name}
+            {isUserChat ? chat.user.profile_name : chat.group.name}
           </h2>
         </div>
         <div className="search search-message h-8 bg-dark-500 self-center mr-2">
@@ -208,27 +243,19 @@ const Chat = ({kind, selectedChat}: Props) => {
           id={`current-${kind}-messages`} 
           className="flex flex-col gap-1 p-1" 
         >
-          <ErrorBoundary fallback={<p>An error ocurred: <br/>{error ? error.stack : ""}</p>}>
-            <Suspense fallback={<p>Loading messages ...</p>}>
-              {messages.map(({message}, i) => 
-                <Message 
-                  key={message.id}
-                  user={user!} 
-                  message={message} 
-                  index={i}
-                  selected={selectedMessagesIndex.has(i)}
-                  onMessageDelete={handleSingleMessageDelete}
-                  onMessageEdit={handleMessageEdit}
-                  onSelect={handleMessageSelect}
-                />
-              )}
+          <ErrorBoundary fallback={<p>An error ocurred.</p>}>
+            <Suspense fallback={<Spinner className="size-5 self-center justify-center mt-4"/>}>
+              <MessageList
+                messagesList={messagesList}
+                selectedMessagesIdState={[selectedMessagesId, setSelectedMessagesId]}
+              />
             </Suspense>
           </ErrorBoundary>
         </ul>
       </main>
       <dialog 
         id="messages-tool" 
-        open={!!selectedMessagesIndex.size}
+        open={!!selectedMessagesId.size}
         className="bottom-4 rounded-4xl p-1 bg-dark-600"
         ref={setMessagesTools}
       >
@@ -240,10 +267,10 @@ const Chat = ({kind, selectedChat}: Props) => {
                   <use href="/icons.svg#delete-trash-can"/>
                 </svg>
               </button>
-              {(selectedMessagesIndex.size === 1 || (selectedMessagesIndex.size === 0 && (messagesTools && messagesTools.hasAttribute("open")))) && 
+              {(selectedMessagesId.size === 1 || (selectedMessagesId.size === 0 && (messagesTools && messagesTools.hasAttribute("open")))) && 
                 <>
                   <button title="Edit message" onClick={() => {
-                    const modal = document.querySelector(`dialog#edit-message-${Array.from(selectedMessagesIndex)[0]}`) as HTMLDialogElement;
+                    const modal = document.querySelector(`dialog#edit-message-${Array.from(selectedMessagesId)[0]}`) as HTMLDialogElement;
 
                     modal.showModal();
                   }}>
@@ -252,7 +279,7 @@ const Chat = ({kind, selectedChat}: Props) => {
                     </svg>
                   </button>
                   <button title="Message info" onClick={() => {
-                    const modal = document.querySelector(`dialog#detail-message-${Array.from(selectedMessagesIndex)[0]}`) as HTMLDialogElement;
+                    const modal = document.querySelector(`dialog#detail-message-${Array.from(selectedMessagesId)[0]}`) as HTMLDialogElement;
 
                     modal.showModal();
                   }}>
@@ -272,7 +299,7 @@ const Chat = ({kind, selectedChat}: Props) => {
           <button 
             className="close-tools absolute -right-8 hidden [dialog:hover>div>button]:block h-full aspect-square z-0"
             style={{padding: 0}}
-            onClick={() => setSelectedMessagesIndex(new Set())}
+            onClick={() => setSelectedMessagesId(new Set())}
           >
             <svg className="size-5" xmlns="http://www.w3.org/2000/svg">
               <use href="/icons.svg#close2"/>
@@ -280,7 +307,7 @@ const Chat = ({kind, selectedChat}: Props) => {
           </button>
         </div>
       </dialog>
-      <MessageInput kind={kind as any} chat={selectedChat as any}/>
+      <MessageInput/>
     </div>
   )
 }

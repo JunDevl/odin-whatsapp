@@ -1,9 +1,7 @@
 import { io } from "socket.io-client";
 import { LocalStorageHandler, type DmUsers, type MessageResponse, type UserChatMessages } from "./utils";
-import { chatMessagesQueryOptions, userDmsQueryOptions } from "./query-options";
+import { chatMessagesQueryOptions, chatQueryOptions } from "./query-options";
 import { queryClient } from "./main";
-
-console.log("reached here!");
 
 export const socket = io(`${import.meta.env["PROD"] ? "wss" : "ws"}://${import.meta.env["VITE_SERVER_PATH"]}`, {
   withCredentials: true,
@@ -41,7 +39,7 @@ const addMessageToChat = (newMessage: { message: MessageResponse }, reciever: Re
     }
   }
 
-  const dms: DmUsers = queryClient.getQueryData(userDmsQueryOptions.queryKey)!;
+  const dms: DmUsers = queryClient.getQueryData(chatQueryOptions("user").queryKey)!;
 
   if (!dms.find(({user}) => user.name === message.sender.name)) {
     // queryClient.setQueryData(
@@ -51,7 +49,7 @@ const addMessageToChat = (newMessage: { message: MessageResponse }, reciever: Re
     //   }
     // )
 
-    queryClient.fetchQuery(userDmsQueryOptions)
+    queryClient.fetchQuery(chatQueryOptions("user") as any);
   }
 
   queryClient.setQueryData(

@@ -7,17 +7,19 @@ export const loggedUserQueryOptions = queryOptions({
   queryFn: () => getLoggedUser()
 })
 
-export const userGroupsQueryOptions = queryOptions({
-  queryKey: ["user", "groups"],
-  queryFn: () => getUserGroups(),
-  staleTime: Infinity
-})
-
-export const userDmsQueryOptions = queryOptions({
-  queryKey: ["user", "dms"],
-  queryFn: () => getUserDmInteractedUsers(),
-  staleTime: Infinity
-})
+export const chatQueryOptions = <T extends EntityKind>(kind: T) => {
+  if (kind === "user") return queryOptions({
+    queryKey: ["user", "dms"],
+    queryFn: () => getUserDmInteractedUsers(),
+    staleTime: Infinity
+  })
+  
+  return queryOptions({
+    queryKey: ["user", "groups"],
+    queryFn: () => getUserGroups(),
+    staleTime: Infinity
+  });
+}
 
 export const userFriendsQueryOptions = queryOptions({
   queryKey: ["user", "friends"],

@@ -185,16 +185,7 @@ export const getUserFriends: RequestHandler = async (req, res) => {
   if (userFriendsData instanceof PromiseError) return res.status(400).send(userFriendsData.error);
 
   const userFriends = userFriendsData ?
-    userFriendsData.originUserFriend.map(friend => {
-      const { id: friendId, ...safeFriend } = friend.friendUser;
-
-      const friendWithStatus = {
-        friendUser: safeFriend,
-        status: connectedUsers.has(friendId) ? "online" : "offline"
-      } as const;
-
-      return friendWithStatus;
-    }) 
+    userFriendsData.originUserFriend
   : [];
 
   return res.json(userFriends);

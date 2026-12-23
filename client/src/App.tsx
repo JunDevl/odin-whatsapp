@@ -1,7 +1,6 @@
 import { Navigate, Outlet } from "react-router";
 import Menu from "./components/Menu/Menu";
-import { SelectedChatContext } from "./utils";
-import type { SelectedChatID } from "./utils"
+import { SelectedChatContext, type ChatKind } from "./utils";
 import { useEffect, useState } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import { useSuspenseQuery } from "@tanstack/react-query";
@@ -10,8 +9,8 @@ import { loggedUserQueryOptions } from "./query-options";
 const App = () => {
   const {data: user} = useSuspenseQuery(loggedUserQueryOptions);
 
-  const [selectedChatID, setSelectedChatID] = useState<SelectedChatID | null>(null);
-  const selectedChatState = {selectedChatID, setSelectedChatID};
+  const [selectedChat, setSelectedChat] = useState<ChatKind | null>(null);
+  const selectedChatState = {selectedChat, setSelectedChat};
 
   useEffect(() => {
     if (!("Notification" in window) || Notification.permission !== "default") return;

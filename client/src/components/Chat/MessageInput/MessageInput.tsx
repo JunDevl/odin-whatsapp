@@ -1,16 +1,18 @@
 import "./messageinput.css"
 
-import { useRef, useState, type InputEvent, type KeyboardEvent, type SubmitEvent } from "react";
-import { cn } from "../../../utils";
-import type { ChatKind, MessageResponse, UserChatMessages } from "../../../utils";
+import { useContext, useRef, useState, type InputEvent, type KeyboardEvent, type SubmitEvent } from "react";
+import { cn, SelectedChatContext } from "../../../utils";
+import type { MessageResponse, UserChatMessages } from "../../../utils";
 import { createMessage } from "../../../actions";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { ContextMenu, MenuItem } from "../../ContextMenu/ContextMenu";
 import { chatMessagesQueryOptions, loggedUserQueryOptions } from "../../../query-options";
 
-type Props = ChatKind;
+const MessageInput = () => {
+  const {selectedChat} = useContext(SelectedChatContext);
 
-const MessageInput = ({ kind, chat }: Props) => {
+  const {kind, chat} = selectedChat!;
+
   const {data: user} = useSuspenseQuery(loggedUserQueryOptions);
 
   const queryClient = useQueryClient();

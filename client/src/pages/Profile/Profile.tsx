@@ -4,6 +4,7 @@ import { useNavigate } from "react-router";
 import { useRef, useState } from "react";
 import { handleError, PromiseError } from "@packages/utils";
 import { loggedUserQueryOptions } from "../../query-options";
+import Spinner from "../../components/Spinner/Spinner";
 
 const Profile = () => {
   const queryClient = useQueryClient();
@@ -18,6 +19,7 @@ const Profile = () => {
 
   const [isEditing, setIsEditing] = useState(false);
   const [editState, setEditState] = useState<null | "pending" | "error" | "success">(null);
+  const [isLoading, setIsLoading] = useState(false);
 
   return (
     <div id="profile" className="flex items-start justify-center flex-1 py-10">
@@ -131,18 +133,27 @@ const Profile = () => {
             onClick={async () => {
               if (isEditing) return;
 
+              setIsLoading(true);
+
               const logout = await handleError(logoutUser());
 
-              if (logout instanceof PromiseError) throw new Error(logout.error);
+              if (logout instanceof PromiseError) {
+                setIsLoading(false);
+                throw new Error(logout.error);
+              }
 
               queryClient.setQueryData(loggedUserQueryOptions.queryKey, null);
+
+              setIsLoading(false);
 
               return await navigate("/auth");
             }}
             className="button bg-dark-400 hover:bg-dark-300 active:bg-dark-500"
             type={isEditing ? "submit" : "button"}
           >
-            {isEditing ? "Submit" : "Log-out"}
+            {isEditing ? "Submit" : isLoading ? 
+              <Spinner className="size-4"/>
+            : "Log-out"}
           </button>
         </div>
         <div className="edit_state">
