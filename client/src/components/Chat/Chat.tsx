@@ -174,6 +174,7 @@ const MessageList = ({messagesList, selectedMessagesIdState}: MessageListProps) 
       message={message} 
       index={i}
       selected={selectedMessagesId.has(message.id)}
+      head={messages[i-1] && messages[i-1].message.sender.name !== message.sender.name}
       onMessageDelete={handleSingleMessageDelete}
       onMessageEdit={handleMessageEdit}
       onSelect={handleMessageSelect}

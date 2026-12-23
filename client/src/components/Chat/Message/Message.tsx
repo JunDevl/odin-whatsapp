@@ -12,12 +12,13 @@ type Props = {
   user: LoggedUserResponse
   index: number
   selected: boolean
+  head?: boolean
   onMessageDelete: (message: MessageResponse, index: number) => void
   onMessageEdit: (message: MessageResponse, index: number, newContent: string) => Promise<unknown>
   onSelect?: (id: string, selected: boolean) => void
 }
 
-const Message = ({ message, user, index, selected, onMessageDelete, onMessageEdit, onSelect }: Props) => {
+const Message = ({ message, user, index, selected, head, onMessageDelete, onMessageEdit, onSelect }: Props) => {
   const selectArrowIcon = useRef<SVGSVGElement>(null);
   const messageContextMenu = useRef<HTMLDialogElement>(null);
 
@@ -104,8 +105,9 @@ const Message = ({ message, user, index, selected, onMessageDelete, onMessageEdi
       {isOwn && selectCheckbox}
       <article 
         className={cn(
-          "message-info py-1 px-2 text-start wrap-anywhere relative box-border inline-block text-gray-100 rounded-lg max-w-[60%]", 
-          isOwn ? "bg-blue-800" : "bg-green-600"
+          "message-info py-1 px-2 text-start wrap-anywhere relative box-border inline-block text-gray-100 rounded-xl max-w-[60%]", 
+          isOwn ? "bg-blue-800" : "bg-green-600",
+          head && `${isOwn ? "rounded-tr-none" : "rounded-tl-none"}`
         )} 
         title={`${sender.name}, ${format(sentAt, "P HH:mm:ss")}`}
         onMouseEnter={() => setHovering("message")}
