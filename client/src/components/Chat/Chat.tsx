@@ -13,6 +13,18 @@ import { deleteMesssages } from "../../actions";
 import { chatMessagesQueryOptions, loggedUserQueryOptions } from "../../query-options";
 import Spinner from "../Spinner/Spinner";
 
+type DateHeaderProps = {
+  date: Date
+}
+
+const DateHeader = ({date}: DateHeaderProps) => {
+  return (<li className="message-date-header flex-1 flex items-center justify-center">
+    <header className="message-header bg-dark-900 p-1 sticky top-2">
+      {date.toLocaleDateString()}
+    </header>
+  </li>)
+}
+
 export type ChatIDByKind = ExactEntityKind<{
   user: { name: string };
   group: { id: string };
@@ -166,20 +178,28 @@ const MessageList = ({messagesList, selectedMessagesIdState}: MessageListProps) 
       });
     }
   }, [messages])
+  
+  return (<>{messages.map(({message}, i) => {
+    const previousMessage = messages[i-1];
 
-  return (<>{messages.map(({message}, i) => 
-    <Message 
-      key={message.id}
-      user={user!} 
-      message={message} 
-      index={i}
-      selected={selectedMessagesId.has(message.id)}
-      head={messages[i-1] && messages[i-1].message.sender.name !== message.sender.name}
-      onMessageDelete={handleSingleMessageDelete}
-      onMessageEdit={handleMessageEdit}
-      onSelect={handleMessageSelect}
-    />
-  )}</>)
+    return (<>
+      {
+        !previousMessage || (new Date(previousMessage.message.sentAt).getDay() !== new Date(message.sentAt).getDay()) && 
+        <DateHeader date={new Date(message.sentAt)}/>
+      }
+      <Message 
+        key={message.id}
+        user={user!} 
+        message={message} 
+        index={i}
+        selected={selectedMessagesId.has(message.id)}
+        head={previousMessage ? previousMessage.message.sender.name !== message.sender.name : true}
+        onMessageDelete={handleSingleMessageDelete}
+        onMessageEdit={handleMessageEdit}
+        onSelect={handleMessageSelect}
+      />
+    </>)
+  })}</>)
 }
 
 const Chat = () => {
@@ -225,7 +245,7 @@ const Chat = () => {
       <ChatDetailModal ref={details}/>
       <header id={`current-${kind}-details`} className="chat-header flex to-dark-500 shadow-2xl">
         <div className="details flex flex-1 cursor-pointer p-3 justify-center items-center gap-4" onClick={() => details.current!.showModal()}>
-          <div className={cn("chat-image rounded-full bg-amber-400 size-10", isUserChat && chat.status === "online" ? "bg-semantic-ok-600" : "bg-dark-200")}></div>
+          <div className={cn("chat-image rounded-full size-10", isUserChat && chat.status === "online" ? "bg-semantic-ok-600" : "bg-dark-200")}></div>
           <h2 className="chat-name">
             {isUserChat ? chat.user.profile_name : chat.group.name}
           </h2>
