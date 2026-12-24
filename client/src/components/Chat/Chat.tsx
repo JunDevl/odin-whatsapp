@@ -3,7 +3,7 @@ import "./chat.css"
 import Message from "./Message/Message";
 import MessageInput from "./MessageInput/MessageInput";
 import { cn, SelectedChatContext } from "../../utils";
-import { Suspense, useCallback, useContext, useEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
+import { Fragment, Suspense, useCallback, useContext, useEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { editMessage } from "../../actions";
 import { ErrorBoundary } from "react-error-boundary";
@@ -18,8 +18,8 @@ type DateHeaderProps = {
 }
 
 const DateHeader = ({date}: DateHeaderProps) => {
-  return (<li className="message-date-header flex-1 flex items-center justify-center">
-    <header className="message-header bg-dark-900 p-1 sticky top-2">
+  return (<li className="message-date-header flex-1 flex items-center justify-center sticky top-3 z-10 my-2">
+    <header className="message-header bg-dark-600 p-1 rounded-full text-xs px-2 text-center flex items-center">
       {date.toLocaleDateString()}
     </header>
   </li>)
@@ -179,27 +179,34 @@ const MessageList = ({messagesList, selectedMessagesIdState}: MessageListProps) 
     }
   }, [messages])
   
-  return (<>{messages.map(({message}, i) => {
-    const previousMessage = messages[i-1];
+  return (<>{
+    messages.length !== 0 ?
+    messages.map(({message}, i) => {
+      const previousMessage = messages[i-1];
+      const hasHeader = !previousMessage || (new Date(previousMessage.message.sentAt).getDay() !== new Date(message.sentAt).getDay());
 
-    return (<>
-      {
-        !previousMessage || (new Date(previousMessage.message.sentAt).getDay() !== new Date(message.sentAt).getDay()) && 
-        <DateHeader date={new Date(message.sentAt)}/>
-      }
-      <Message 
-        key={message.id}
-        user={user!} 
-        message={message} 
-        index={i}
-        selected={selectedMessagesId.has(message.id)}
-        head={previousMessage ? previousMessage.message.sender.name !== message.sender.name : true}
-        onMessageDelete={handleSingleMessageDelete}
-        onMessageEdit={handleMessageEdit}
-        onSelect={handleMessageSelect}
-      />
-    </>)
-  })}</>)
+      return (<Fragment key={message.id}>
+        {
+          hasHeader && 
+          <DateHeader date={new Date(message.sentAt)}/>
+        }
+        <Message 
+          key={message.id}
+          user={user!} 
+          message={message} 
+          index={i}
+          selected={selectedMessagesId.has(message.id)}
+          head={previousMessage ? hasHeader || previousMessage.message.sender.name !== message.sender.name : true}
+          onMessageDelete={handleSingleMessageDelete}
+          onMessageEdit={handleMessageEdit}
+          onSelect={handleMessageSelect}
+        />
+      </Fragment>)
+    }) :
+    <li className="flex-1 flex items-center justify-center">
+      No messages sent yet.
+    </li>
+  }</>)
 }
 
 const Chat = () => {
@@ -259,10 +266,10 @@ const Chat = () => {
           </button>
         </div>
       </header>
-      <main className="overflow-clip overflow-y-auto flex-1" ref={messagesList}>
+      <main className="overflow-clip overflow-y-auto flex-1 relative" ref={messagesList}>
         <ul
           id={`current-${kind}-messages`} 
-          className="flex flex-col gap-1 p-1" 
+          className="flex flex-col justify-start gap-[2px] p-1" 
         >
           <ErrorBoundary fallback={<p>An error ocurred.</p>}>
             <Suspense fallback={<Spinner className="size-5 self-center justify-center mt-4"/>}>

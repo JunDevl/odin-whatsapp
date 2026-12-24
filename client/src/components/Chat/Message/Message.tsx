@@ -67,7 +67,7 @@ const Message = ({ message, user, index, selected, head, onMessageDelete, onMess
     <li 
       id={id}
       className={cn(
-        "message px-10 flex-1 flex gap-2 relative", 
+        "message px-10 flex-1 flex gap-2 relative items-center", 
         deletedAt && "deleted", 
         isOwn ? "justify-end" : "justify-start"
       )}
