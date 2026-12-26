@@ -67,4 +67,23 @@ svg.arrow path {
     list-style-type: style;
     list-style-position: inside;
   }
+
+  & :link {
+    text-decoration: underline;
+    color: var(--color-primary-200);
+  }
+
+  & table {
+    border: 1px solid var(--color-light-400);
+
+    & td {
+      border: 1px solid var(--color-light-400);
+      padding: 0.25rem 0.5rem;
+    }
+  }
+
+  & blockquote {
+    border-left: 5px solid var(--color-light-400);
+    padding-left: 0.5rem;
+  }
 }

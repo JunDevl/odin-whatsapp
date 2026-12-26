@@ -9,6 +9,7 @@ import { ContextMenu, MenuItem } from "../../ContextMenu/ContextMenu";
 import Arrow from "../../Arrow/Arrow";
 import Markdown from "react-markdown";
 import type { Root, Element } from "hast";
+import remarkGfm from 'remark-gfm';
 
 type Props = {
   message: MessageResponse
@@ -215,6 +216,7 @@ const Message = ({ message, user, index, selected, head, loading, onMessageDelet
                 });
               }
             ]}
+            remarkPlugins={[remarkGfm]}
             components={{
               span({ node, className, children, ...props }) {
                 if (className?.split(" ").includes("message-metadata")) {
