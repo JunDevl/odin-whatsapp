@@ -68,9 +68,16 @@ svg.arrow path {
     list-style-position: inside;
   }
 
-  & :link {
+  & a {
     text-decoration: underline;
-    color: var(--color-primary-200);
+
+    &:link {
+      color: var(--color-primary-100);
+    }
+
+    &:visited {
+      color: var(--color-primary-900);
+    }
   }
 
   & table {
@@ -86,4 +93,17 @@ svg.arrow path {
     border-left: 5px solid var(--color-light-400);
     padding-left: 0.5rem;
   }
+
+  & pre:has(code) {
+    background-color: var(--color-dark-300);
+    border-radius: 10px;
+    padding: 1rem 0.6rem;
+    border: 2px solid var(--color-dark-200);
+  }
+
+  & p>code {
+    /* inline code style*/
+  }
+
+
 }
