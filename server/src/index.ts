@@ -65,7 +65,7 @@ const server = createServer(app);
 const io = new Server(server, {
   cors: { origin: CLIENT_ORIGIN_REGEXP, credentials: true },
   cookie: true,
-  maxHttpBufferSize: 3e7 // 30mb maximum buffer files uploaded via websocket
+  maxHttpBufferSize: 3e7 // 30mb maximum buffer files uploaded via websocket,
 });
 
 io.use((socket, next) => {

@@ -6,6 +6,9 @@ import { format } from "date-fns";
 import { memo, useRef, useState,  } from "react";
 import { getMessageFileAttachment } from "../../../actions";
 import { ContextMenu, MenuItem } from "../../ContextMenu/ContextMenu";
+import Arrow from "../../Arrow/Arrow";
+import Markdown from "react-markdown";
+import type { Root, Element } from "hast";
 
 type Props = {
   message: MessageResponse
@@ -13,12 +16,13 @@ type Props = {
   index: number
   selected: boolean
   head?: boolean
+  loading?: boolean
   onMessageDelete: (message: MessageResponse, index: number) => void
   onMessageEdit: (message: MessageResponse, index: number, newContent: string) => Promise<unknown>
   onSelect?: (id: string, selected: boolean) => void
 }
 
-const Message = ({ message, user, index, selected, head, onMessageDelete, onMessageEdit, onSelect }: Props) => {
+const Message = ({ message, user, index, selected, head, loading, onMessageDelete, onMessageEdit, onSelect }: Props) => {
   const selectArrowIcon = useRef<SVGSVGElement>(null);
   const messageContextMenu = useRef<HTMLDialogElement>(null);
 
@@ -63,6 +67,20 @@ const Message = ({ message, user, index, selected, head, onMessageDelete, onMess
     URL.revokeObjectURL(fileURL);
   }
 
+  const renderMessageStatus = () => {
+    if (!isOwn) return <></>;
+
+    if (deletedAt) return <svg className="w-3 h-3" xmlns="http://www.w3.org/2000/svg">
+      <use href="/icons.svg#close2"/>
+    </svg>
+
+    if (loading) return <svg className="w-3 h-3" xmlns="http://www.w3.org/2000/svg">
+      <use href="/icons.svg#sine-load"/>
+    </svg>
+
+    return <Arrow className="w-3 h-3"/>;
+  }
+
   return (
     <li 
       id={id}
@@ -75,7 +93,7 @@ const Message = ({ message, user, index, selected, head, onMessageDelete, onMess
       onMouseLeave={() => setHovering(null)}
       onClick={e => {
         if (!isOwn && !selectCheckbox) return;
-        if ((e.target as Element).closest("input, button, [popover], dialog")) return;
+        if ((e.target as HTMLElement).closest("input, button, [popover], dialog")) return;
 
         if (e.shiftKey && hovering === "row") onSelect?.(message.id, !selected);
       }}
@@ -105,9 +123,10 @@ const Message = ({ message, user, index, selected, head, onMessageDelete, onMess
       {isOwn && selectCheckbox}
       <article 
         className={cn(
-          "message-info py-1 px-2 text-start wrap-anywhere relative box-border inline-block text-gray-100 rounded-xl max-w-[60%]", 
-          isOwn ? "bg-blue-800" : "bg-green-600",
-          head && `${isOwn ? "rounded-tr-none" : "rounded-tl-none"}`
+          "message-info py-1 px-2 text-start wrap-anywhere relative box-border inline-block text-gray-100 rounded-xl max-w-[60%] whitespace-pre-wrap", 
+          isOwn ? "bg-primary-400" : "bg-dark-200",
+          head && `${isOwn ? "rounded-tr-none" : "rounded-tl-none"}`,
+          deletedAt && "text-semantic-error-600"
         )} 
         title={`${sender.name}, ${format(sentAt, "P HH:mm:ss")}`}
         onMouseEnter={() => setHovering("message")}
@@ -117,7 +136,7 @@ const Message = ({ message, user, index, selected, head, onMessageDelete, onMess
           popoverTarget={`${id}-message-menu`}
           className={cn(
             "message-menu-arrow absolute right-0 top-0 rounded-full select-none size-8 bg-radial from-35% flex justify-center items-center", 
-            isOwn ? "from-blue-800" : "from-green-600",
+            isOwn ? "from-primary-400" : "from-dark-200",
             (!menuActive && !hovering) && "invisible"
           )}
         >
@@ -166,18 +185,54 @@ const Message = ({ message, user, index, selected, head, onMessageDelete, onMess
           <div 
             className={cn(
               "p-4 rounded-md cursor-pointer",
-              isOwn ? "bg-blue-950" : "bg-green-800"
+              isOwn ? "bg-primary-300" : "bg-dark-300"
             )}
             onClick={handleFileDownload}
           >
             {`${attachedFile.fileName} (${(attachedFile.sizeBytes / 1000000).toFixed(2)}mb)`}
           </div>
         }
-        {deletedAt ? "Message has been deleted." : content}
+        <div className="text-content flow-root">
+          <Markdown
+            rehypePlugins={[
+              () => (tree: Root) => {
+                const last = tree.children[tree.children.length - 1];
 
-        <span className="text-xs float-right ml-3 mt-2">
-          {format(sentAt, "HH:mm")}
-        </span>
+                let paragraph: Element;
+
+                if (last.type === "element" && last.tagName === "p") {
+                  paragraph = last;
+                } else {
+                  paragraph = { type: "element", tagName: "p", properties: {}, children: [] };
+                  tree.children.push(paragraph);
+                }
+
+                paragraph.children.push({
+                  type: "element",
+                  tagName: "span",
+                  properties: { className: ["message-metadata"] },
+                  children: [],
+                });
+              }
+            ]}
+            components={{
+              span({ node, className, children, ...props }) {
+                if (className?.split(" ").includes("message-metadata")) {
+                  return (
+                    <span className="message-metadata text-xs float-right ml-3 mt-2 inline-flex justify-between items-center gap-1">
+                      <span>{format(sentAt, "HH:mm")}</span>
+                      <span>{renderMessageStatus()}</span>
+                    </span>
+                  );
+                }
+
+                return <span className={className} {...props}>{children}</span>;
+              },
+            }}
+          >
+            {deletedAt ? "Message has been deleted." : content}
+          </Markdown>
+        </div>
       </article>
       {!isOwn && selectCheckbox}
     </li>

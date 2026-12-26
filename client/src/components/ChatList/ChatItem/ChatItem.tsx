@@ -41,12 +41,10 @@ const ChatItem = ({ kind, selected, chat, className, ...props }: Props) => {
 
     await addFriend(chat.user.name);
 
-    queryClient.setQueryData(userFriendsQueryOptions.queryKey, prevFriends => {
+    return queryClient.setQueryData(userFriendsQueryOptions.queryKey, prevFriends => {
       if (!prevFriends) return;
 
-      const newFriends = [...prevFriends, {friendUser: chat.user}];
-
-      return newFriends;
+      return [...prevFriends, { friendUser: chat.user }]
     })
   }
 
@@ -55,12 +53,10 @@ const ChatItem = ({ kind, selected, chat, className, ...props }: Props) => {
 
     await removeFriend(chat.user.name);
 
-    queryClient.setQueryData(userFriendsQueryOptions.queryKey, prevFriends => {
+    return queryClient.setQueryData(userFriendsQueryOptions.queryKey, prevFriends => {
       if (!prevFriends || !isUserFriend) return;
 
-      const newFriends = [...prevFriends].splice(friendIndex + 1);
-
-      return newFriends;
+      return prevFriends.toSpliced(friendIndex, 1);
     })
   }
 

@@ -1,6 +1,16 @@
-.message.deleted {
-  &>.message-info {
-    color: red;
+svg.arrow path {
+  &>.shaft {
+    animation: draw-arrow 200ms cubic-bezier(0.55, 0.055, 0.675, 0.19) forwards;
+  }
+
+  &>.head {
+    animation: draw-arrow 300ms cubic-bezier(0.215, 0.610, 0.355, 1) 200ms forwards;
+  }
+}
+
+@keyframes draw-arrow {
+  to {
+    stroke-dashoffset: 0;
   }
 }
 
@@ -46,3 +56,15 @@
 }
 
 @position-try --bottom {}
+
+.text-content {
+  & ol>li {
+    list-style: initial;
+    list-style-position: inside;
+  }
+
+  & ul>li {
+    list-style-type: style;
+    list-style-position: inside;
+  }
+}

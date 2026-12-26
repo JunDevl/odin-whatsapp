@@ -22,18 +22,14 @@ const Conversations = () => {
       socket.on(`status:${user.name}`, (status: Status) => {
         return queryClient.setQueryData(
           chatQueryOptions("user").queryKey as any, 
-          (prevUsers: any) => {
+          (prevUsers: any[]) => {
             if (!prevUsers || prevUsers.length === 0) return;
-
-            const newUsers = [...prevUsers];
 
             const newUser = {...prevUsers[i]};
 
-            newUsers[i] = newUser;
-
             newUser.status = status;
 
-            return newUsers;
+            return prevUsers.with(i, newUser);
           }
         )
       })

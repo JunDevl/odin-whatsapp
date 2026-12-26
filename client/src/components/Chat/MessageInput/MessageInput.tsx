@@ -2,7 +2,6 @@ import "./messageinput.css"
 
 import { useContext, useRef, useState, type InputEvent, type KeyboardEvent, type SubmitEvent } from "react";
 import { cn, SelectedChatContext } from "../../../utils";
-import type { MessageResponse, UserChatMessages } from "../../../utils";
 import { createMessage } from "../../../actions";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { ContextMenu, MenuItem } from "../../ContextMenu/ContextMenu";
@@ -20,6 +19,8 @@ const MessageInput = () => {
   const [text, setText] = useState("");
   const [attachment, setAttachment] = useState<File | null>(null);
 
+  // const [loadingIndexes, setLoadingIndexes] = useState<number[]>([]);
+
   const form = useRef<HTMLFormElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const attachMenu = useRef<HTMLDialogElement>(null);
@@ -30,68 +31,64 @@ const MessageInput = () => {
   const { mutateAsync: sendMessage } = useMutation({
     mutationFn: ({content, chat, attachment}: {content: string, chat: {name: string} | {id: string}, attachment: File | null}) => createMessage(content, chat, attachment),
     onMutate: ({content, attachment}) => {
+      const tempId = `temp-${crypto.randomUUID()}`;
+
+      setText("");
+      setAttachment(null);
+
       queryClient.setQueryData(
         chatQueryKey,
         prevChatMessages => {
           if (!prevChatMessages || !user) return;
 
-          const newMessage: { message: MessageResponse } = { message: {
-            id: "",
-            sender: {
-              name: user.name,
-              profile_name: user.profile_name
+          return [...prevChatMessages, { 
+            message: {
+              id: tempId,
+              sender: {
+                name: user.name,
+                profile_name: user.profile_name
+              },
+              sentAt: new Date().toISOString(),
+              editedAt: null,
+              deletedAt: null,
+              content,
+              attachedFile: attachment ? {
+                fileName: attachment.name,
+                sizeBytes: attachment.size
+              } : null
             },
-            sentAt: new Date().toISOString(),
-            editedAt: null,
-            deletedAt: null,
-            content,
-            attachedFile: attachment ? {
-              fileName: attachment.name,
-              sizeBytes: attachment.size
-            } : null
-          } }
-
-          const newChatMessages: UserChatMessages = {...prevChatMessages};
-          const newMessages = [...prevChatMessages.messages, newMessage];
-
-          newChatMessages.messages = newMessages;
-          
-          setText("");
-          setAttachment(null);
-
-          return newChatMessages;
+            loading: true
+          }];
         }
       )
+
+      return tempId;
     },
-    onError: () => {
+    onError: (e, v, tempId) => {
+      if (!tempId) return;
+
       queryClient.setQueryData(
         chatQueryKey,
         prevChatMessages => {
           if (!prevChatMessages) return;
 
-          const newChatMessages: UserChatMessages = {...prevChatMessages};
-          const newMessages = [...prevChatMessages.messages];
+          const i = prevChatMessages.findLastIndex(({message}) => message.id === tempId);
 
-          newMessages.pop();
-
-          return newChatMessages;
+          return i === -1 ? prevChatMessages : prevChatMessages.toSpliced(i, 1);
         }
       )
     },
-    onSuccess: data => {
+    onSuccess: (data, v, tempId) => {
+      if (!tempId) return;
+
       return queryClient.setQueryData(
         chatQueryKey,
         prevChatMessages => {
           if (!prevChatMessages) return;
 
-          const newChatMessages: UserChatMessages = {...prevChatMessages};
-          const newMessages = [...prevChatMessages.messages];
+          const i = prevChatMessages.findLastIndex(({message}) => message.id === tempId);
 
-          newMessages[newMessages.length-1] = data;
-          
-          newChatMessages.messages = newMessages;
-
-          return newChatMessages;
+          return i === -1 ? prevChatMessages : prevChatMessages.with(i, data);
         }
       )
     }
@@ -100,7 +97,13 @@ const MessageInput = () => {
   const onSubmitMessage = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     
-    const messageContent = text;
+    const messageContent = text.trim();
+
+    if (!messageContent) {
+      form.current!.reportValidity()
+      return;
+    }
+
     const messageFile = attachment;
 
     await sendMessage({content: messageContent, chat: isUser ? {name: chat.user.name} : {id: chat.group.id}, attachment: messageFile});

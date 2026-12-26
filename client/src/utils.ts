@@ -33,8 +33,11 @@ export type MessageResponse = Omit<Message, "sentAt" | "editedAt" | "deletedAt" 
 // }
 
 export type UserChatMessages = {
-  messages: { message: MessageResponse }[]} 
-    & ({ user: string } | { group: string });
+  messages: { 
+    message: MessageResponse
+    loading?: boolean
+  }[]
+}
 
 import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";

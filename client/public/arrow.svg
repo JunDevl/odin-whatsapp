@@ -1,0 +1,8 @@
+<svg id="arrow" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path class="shaft" d="M7 12H20" pathLength="1" stroke="currentColor" stroke-width="2"
+    stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1" />
+  <path class="head" d="M20 12L15 8" pathLength="1" stroke="currentColor" stroke-width="2"
+    stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1" />
+  <path class="head" d="M20 12L15 16" pathLength="1" stroke="currentColor" stroke-width="2"
+    stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1" />
+</svg>

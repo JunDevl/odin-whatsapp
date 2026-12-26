@@ -198,12 +198,7 @@ export const getGroupMembers = async (id: string) => {
 }
 
 export const getMessagesFromChat = async (chatKind: EntityKind, chatIdentification: string) => {
-  const result = {
-    [chatKind]: chatIdentification,
-    messages: [] as { message: MessageResponse }[]
-  } as UserChatMessages;
-
-  if (chatIdentification === "") return result;
+  if (!chatIdentification) throw new Error("No chat identification provided");
 
   const messagesResponse = await fetch(
     `${ORIGIN_API_URL}/messages/${chatKind}s/${chatIdentification}`, 
@@ -212,9 +207,9 @@ export const getMessagesFromChat = async (chatKind: EntityKind, chatIdentificati
 
   if (!messagesResponse.ok) throw new Error(await messagesResponse.text());
 
-  result.messages = await messagesResponse.json()
+  const messages = await messagesResponse.json() as UserChatMessages["messages"];
 
-  return result;
+  return messages;
 }
 
 export const getMessageFileAttachment = async (id: string, fileName: string) => {

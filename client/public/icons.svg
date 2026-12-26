@@ -122,8 +122,7 @@
       stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
   </symbol>
 
-  <symbol id="block" viewBox="0 0 24 24" fill="none"
-    xmlns="http://www.w3.org/2000/svg">
+  <symbol id="block" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
     <path opacity="0.1"
       d="M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z"
       fill="none" />
@@ -140,5 +139,31 @@
       stroke="currentColor" fill="none" stroke-width="2" />
     <path d="M3 21C3.95728 17.9237 6.41998 17 12 17C17.58 17 20.0427 17.9237 21 21"
       stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" />
+  </symbol>
+
+  <symbol
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 -50 200 200"
+    id="sine-load"
+  >
+    <path
+      d="M0 50
+         C25 -10 75 -10 100 50
+         C125 110 175 110 200 50
+         C225 -10 275 -10 300 50
+         C325 110 375 110 400 50"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="20"
+    >
+    <animateTransform
+      attributeName="transform"
+      type="translate"
+      from="0 0"
+      to="-200 0"
+      dur="600ms"
+      repeatCount="indefinite"
+    />
+    </path>
   </symbol>
 </svg>

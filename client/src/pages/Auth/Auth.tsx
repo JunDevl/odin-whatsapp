@@ -29,7 +29,7 @@ const Auth = () => {
     const response = await handleError(authMode == "login" ? loginUser(data) : createUser(data));
 
     if (response instanceof PromiseError) {
-      if (!("message" in response)) throw new Error(response.error);
+      // if (!("message" in response)) throw new Error(response.error);
 
       setIsLoading(false);
       return setError(response.error);

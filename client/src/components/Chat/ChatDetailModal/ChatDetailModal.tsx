@@ -24,18 +24,14 @@ const GroupDetails = ({chat}: GroupDetailsProps) => {
       socket.on(`status:${user.name}`, (status: Status) => {
         return queryClient.setQueryData(
           groupMembersQueryOptions(group.id).queryKey, 
-          (prevMembers) => {
+          prevMembers => {
             if (!prevMembers) return;
 
             const updatedMember = {...prevMembers[i]};
 
             updatedMember.status = status;
 
-            const newMembers = [...prevMembers];
-
-            newMembers[i] = updatedMember;
-
-            return newMembers;
+            return prevMembers.with(i, updatedMember);
           }
         )
       })

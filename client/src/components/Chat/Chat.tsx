@@ -8,7 +8,7 @@ import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { editMessage } from "../../actions";
 import { ErrorBoundary } from "react-error-boundary";
 import ChatDetailModal  from "./ChatDetailModal/ChatDetailModal";
-import type { ExactEntityKind, MessageResponse, UserChatMessages } from "../../utils";
+import type { ExactEntityKind, MessageResponse } from "../../utils";
 import { deleteMesssages } from "../../actions";
 import { chatMessagesQueryOptions, loggedUserQueryOptions } from "../../query-options";
 import Spinner from "../Spinner/Spinner";
@@ -46,7 +46,7 @@ const MessageList = ({messagesList, selectedMessagesIdState}: MessageListProps) 
 
   const queryClient = useQueryClient();
 
-  const {data: {messages}} = useSuspenseQuery(chatMessagesQueryOptions(kind, chatID));
+  const {data: messages} = useSuspenseQuery(chatMessagesQueryOptions(kind, chatID));
   const {data: user} = useSuspenseQuery(loggedUserQueryOptions);
 
   const [selectedMessagesId, setSelectedMessagesId] = selectedMessagesIdState;
@@ -78,19 +78,12 @@ const MessageList = ({messagesList, selectedMessagesIdState}: MessageListProps) 
 
       const deletedSingleMessage = deletedMessages[0]!;
 
-      queryClient.setQueryData(
+      return queryClient.setQueryData(
         chatMessagesQueryOptions(kind, isUserSelected ? chatID : chatID).queryKey,
-        (prevChatMessages) => {
+        prevChatMessages => {
           if (!prevChatMessages) return;
 
-          const newChatMessages: UserChatMessages = {...prevChatMessages};
-          const newMessages = [...prevChatMessages.messages];
-
-          newMessages[messageIndex] = { message: deletedSingleMessage };
-
-          newChatMessages.messages = newMessages;
-
-          return newChatMessages;
+          return prevChatMessages.with(messageIndex, { message: deletedSingleMessage });
         }
       )
     },
@@ -106,19 +99,12 @@ const MessageList = ({messagesList, selectedMessagesIdState}: MessageListProps) 
 
       const editedMessage = await editMessage(message.id, newContent, isUserChat ? {name: chatID} : {id: chatID})
 
-      queryClient.setQueryData(
+      return queryClient.setQueryData(
         chatMessagesQueryOptions(kind, isUserSelected ? chatID : chatID).queryKey,
-        (prevChatMessages) => {
+        prevChatMessages => {
           if (!prevChatMessages) return;
 
-          const newChatMessages: UserChatMessages = {...prevChatMessages};
-          const newMessages = [...prevChatMessages.messages];
-
-          newMessages[messageIndex] = editedMessage;
-
-          newChatMessages.messages = newMessages;
-
-          return newChatMessages;
+          return prevChatMessages.with(messageIndex, editedMessage);
         }
       )
     }, 
@@ -181,7 +167,7 @@ const MessageList = ({messagesList, selectedMessagesIdState}: MessageListProps) 
   
   return (<>{
     messages.length !== 0 ?
-    messages.map(({message}, i) => {
+    messages.map(({message, loading}, i) => {
       const previousMessage = messages[i-1];
       const hasHeader = !previousMessage || (new Date(previousMessage.message.sentAt).getDay() !== new Date(message.sentAt).getDay());
 
@@ -197,6 +183,7 @@ const MessageList = ({messagesList, selectedMessagesIdState}: MessageListProps) 
           index={i}
           selected={selectedMessagesId.has(message.id)}
           head={previousMessage ? hasHeader || previousMessage.message.sender.name !== message.sender.name : true}
+          loading={loading}
           onMessageDelete={handleSingleMessageDelete}
           onMessageEdit={handleMessageEdit}
           onSelect={handleMessageSelect}
@@ -230,19 +217,17 @@ const Chat = () => {
   const handleMessageDeleteBulk = async () => {
     const deletedMessages = await deleteMesssages(Array.from(selectedMessagesId), isUserChat ? {name: chatID} : {id: chatID});
 
-    queryClient.setQueryData(
+    return queryClient.setQueryData(
       chatMessagesQueryOptions(kind, isUserChat ? chatID : chatID).queryKey,
-      (prevChatMessages) => {
+      prevChatMessages => {
         if (!prevChatMessages) return;
 
-        const newChatMessages: UserChatMessages = {...prevChatMessages};
-        const newMessages = [...newChatMessages.messages];
+        const deleted = new Map(deletedMessages.map(m => [m.id, m]));
 
-        for (const [i, deletedMessage] of deletedMessages.entries()) newMessages[i] = { message: deletedMessage }
-
-        newChatMessages.messages = newMessages;
-
-        return newChatMessages;
+        return prevChatMessages.map(chatMessage => {
+          const message = deleted.get(chatMessage.message.id);
+          return message ? { message } : chatMessage;
+        });
       }
     )
   }

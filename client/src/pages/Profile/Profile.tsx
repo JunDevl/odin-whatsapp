@@ -1,3 +1,5 @@
+import "./profile.css";
+
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { editUserData, logoutUser } from "../../actions";
 import { useNavigate } from "react-router";

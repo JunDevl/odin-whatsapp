@@ -200,6 +200,8 @@ export const deleteMessages = async (messageIds: string[]) => {
 }
 
 export const updateMessage = async (messageId: string, content: string) => {
+  content = content.trim();
+
   const updatedMessage = await handleError(prisma.message.update({
     where: { id: messageId },
     data: { 
@@ -219,6 +221,7 @@ export const updateMessage = async (messageId: string, content: string) => {
 
 
 export const createMessage = async (senderId: string, content: string, reciever: { kind: EntityKind, id: string }, file: {fileName: string, sizeBytes: number} | null) => {
+  content = content.trim();
 
   const createdMessage = await handleError(prisma.message.create({ 
     data: { senderId, content, attachedFile: file ? { create: file } : undefined },
