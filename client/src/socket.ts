@@ -1,6 +1,6 @@
 import { io } from "socket.io-client";
 import { LocalStorageHandler } from "./utils";
-import type { DmUsers, MessageResponse } from "./utils";
+import type { MessageResponse } from "./utils";
 import { chatMessagesQueryOptions, chatQueryOptions } from "./query-options";
 import { queryClient } from "./main";
 
@@ -41,11 +41,28 @@ const addMessageToChat = (newMessage: { message: MessageResponse }, reciever: Re
   }
 
   // i do this so the last message can get fetched... Too lazy to implement something better.
-  const dms: DmUsers = queryClient.getQueryData(chatQueryOptions("user").queryKey)!;
+  // const dms: DmUsers = queryClient.getQueryData(chatQueryOptions("user").queryKey)!;
 
-  if (!dms.find(({user}) => user.name === message.sender.name)) {
-    queryClient.fetchQuery(chatQueryOptions("user") as any);
-  }
+  // if (!dms.find(({user}) => user.name === message.sender.name)) {
+  //   queryClient.fetchQuery(chatQueryOptions("user") as any);
+  // }
+
+  queryClient.setQueryData(
+    chatQueryOptions(kind).queryKey,
+    prevChats => {
+      if (!prevChats) return;
+
+      const chatIndex = prevChats.findIndex(chat => chat.lastMessage && chat.lastMessage.message.id === message.id);
+
+      if (chatIndex === -1) return;
+
+      const newChat = {...prevChats[chatIndex]};
+
+      Object.assign(newChat, {lastMessage: {message: message}});
+
+      return prevChats.with(chatIndex, newChat as any);
+    }
+  )
 
   queryClient.setQueryData(
     chatMessagesQueryOptions(kind, id).queryKey,
@@ -62,17 +79,28 @@ const addMessageToChat = (newMessage: { message: MessageResponse }, reciever: Re
 const updateChatMessage = (updatedMessage: { message: MessageResponse }, reciever: RecieverChat) => {
   const isRecieverGroup = "id" in reciever;
   const {message} = updatedMessage;
+  const id = !isRecieverGroup ? message.sender.name : reciever.id;
   const kind = !isRecieverGroup ? "user" : "group";
 
-  // i do this so the last message can get fetched... Too lazy to implement something better.
-  const dms: DmUsers = queryClient.getQueryData(chatQueryOptions("user").queryKey)!;
+  queryClient.setQueryData(
+    chatQueryOptions(kind).queryKey,
+    prevChats => {
+      if (!prevChats) return;
 
-  if (!dms.find(({user}) => user.name === message.sender.name)) {
-    queryClient.fetchQuery(chatQueryOptions("user") as any);
-  }
+      const chatIndex = prevChats.findIndex(chat => chat.lastMessage && chat.lastMessage.message.id === message.id);
+
+      if (chatIndex === -1) return;
+
+      const newChat = {...prevChats[chatIndex]};
+
+      Object.assign(newChat, {lastMessage: {message: message}});
+
+      return prevChats.with(chatIndex, newChat as any);
+    }
+  )
 
   return queryClient.setQueryData(
-    chatMessagesQueryOptions(kind, !isRecieverGroup ? message.sender.name : reciever.id).queryKey,
+    chatMessagesQueryOptions(kind, id).queryKey,
     prevChatMessages => {
       if (!prevChatMessages) return;
 
@@ -83,18 +111,46 @@ const updateChatMessage = (updatedMessage: { message: MessageResponse }, recieve
   )
 }
 
-const removeChatMessage = (messageID: string, reciever: RecieverChat) => {
+const removeChatMessages = (messages: { message: MessageResponse }[], reciever: RecieverChat) => {
   const isRecieverGroup = "id" in reciever;
+  const id = !isRecieverGroup ? messages[0]!.message.sender.name : reciever.id
   const kind = !isRecieverGroup ? "user" : "group";
 
-  return queryClient.setQueryData(
-    chatMessagesQueryOptions(kind, !isRecieverGroup ? reciever.name : reciever.id).queryKey,
+  queryClient.setQueryData(
+    chatMessagesQueryOptions(kind, id).queryKey,
     prevChatMessages => {
       if (!prevChatMessages) return;
 
-      const i = prevChatMessages.findLastIndex(message => message.message.id === messageID);
+      const newChatMessages = [...prevChatMessages];
 
-      return i === -1 ? prevChatMessages : prevChatMessages.toSpliced(i, 1);
+      messages.map(({message}) => {
+        const i = prevChatMessages.findLastIndex(chatMessage => chatMessage.message.id === message.id);
+  
+        if (i !== -1) newChatMessages.splice(i, 1);
+      })
+
+      return newChatMessages;
+    }
+  )
+
+  queryClient.setQueryData(
+    chatQueryOptions(kind).queryKey,
+    prevChats => {
+      if (!prevChats) return;
+
+      const chatIndex = prevChats.findIndex(chat => (chat as any)[kind] === id);
+
+      if (chatIndex === -1) return;
+
+      const lastMessageIndex = messages.findIndex(({message}) => prevChats[chatIndex].lastMessage && prevChats[chatIndex].lastMessage.message.id === message.id);
+
+      if (lastMessageIndex === -1) return;
+
+      const newChat = {...prevChats[chatIndex]};
+
+      Object.assign(newChat, {lastMessage: {message: messages[lastMessageIndex].message}});
+
+      return prevChats.with(chatIndex, newChat as any);
     }
   )
 }
@@ -102,7 +158,7 @@ const removeChatMessage = (messageID: string, reciever: RecieverChat) => {
 const MESSAGE_EVENTS = {
   recieve: "recieveMessage",
   edit: "editMessage",
-  delete: "deleteMessage"
+  delete: "deleteMessages"
 }
 
 socket.on(
@@ -124,7 +180,7 @@ socket.on(
 socket.on(
   MESSAGE_EVENTS.delete, 
   (
-    message: { message: MessageResponse }, 
+    messages: { message: MessageResponse }[], 
     reciever: RecieverChat
-  ) => removeChatMessage(message.message.id, reciever)
+  ) => removeChatMessages(messages, reciever)
 )

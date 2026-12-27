@@ -201,7 +201,7 @@ export const getUserGroups: RequestHandler = async (req, res, next) => {
 
   for (const groupItem of userGroupsData.groups) {
     const {messagesToGroup, ...group} = groupItem.group;
-    const lastMessage = messagesToGroup.length !== 0 ? messagesToGroup[0]!.message : null;
+    const lastMessage = messagesToGroup.length !== 0 ? {message: messagesToGroup[0]!.message} : null;
 
     groups.push({
       group,

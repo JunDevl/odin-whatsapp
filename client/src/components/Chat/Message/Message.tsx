@@ -6,10 +6,10 @@ import { format } from "date-fns";
 import { memo, useRef, useState,  } from "react";
 import { getMessageFileAttachment } from "../../../actions";
 import { ContextMenu, MenuItem } from "../../ContextMenu/ContextMenu";
-import Arrow from "../../Arrow/Arrow";
 import Markdown from "react-markdown";
 import type { Root, Element } from "hast";
 import remarkGfm from 'remark-gfm';
+import MessageMeta from "./MessageStatus/MessageMeta";
 
 type Props = {
   message: MessageResponse
@@ -65,20 +65,6 @@ const Message = ({ message, user, index, selected, head, loading, onMessageDelet
 
     document.body.removeChild(a);
     URL.revokeObjectURL(fileURL);
-  }
-
-  const renderMessageStatus = () => {
-    if (!isOwn) return <></>;
-
-    if (deletedAt) return <svg className="w-3 h-3" xmlns="http://www.w3.org/2000/svg">
-      <use href="/icons.svg#close2"/>
-    </svg>
-
-    if (loading) return <svg className="w-3 h-3" xmlns="http://www.w3.org/2000/svg">
-      <use href="/icons.svg#sine-load"/>
-    </svg>
-
-    return <Arrow className="w-3 h-3"/>;
   }
 
   return (
@@ -145,10 +131,10 @@ const Message = ({ message, user, index, selected, head, loading, onMessageDelet
       {isOwn && selectCheckbox}
       <article 
         className={cn(
-          "message-info py-1 px-2 text-start wrap-anywhere relative box-border inline-block text-gray-100 rounded-xl max-w-[60%] border-t shadow-md/30", 
+          "message-info py-1 px-2 text-start wrap-anywhere relative box-border inline-block text-gray-100 rounded-xl max-w-[90%] border-t shadow-md/30", 
           isOwn ? "border-t-primary-500 bg-primary-300" : "border-t-dark-200 bg-dark-300",
           head && `${isOwn ? "rounded-tr-none" : "rounded-tl-none"}`,
-          deletedAt && "text-semantic-error-600"
+          deletedAt && (isOwn ? "text-semantic-error-700" : "text-semantic-error-400")
         )} 
         title={`${sender.name}, ${format(sentAt, "P HH:mm:ss")}`}
       >
@@ -181,7 +167,7 @@ const Message = ({ message, user, index, selected, head, loading, onMessageDelet
             </MenuItem>
             <MenuItem 
               name="delete" 
-              className="hover:bg-semantic-error-200"
+              className="hover:bg-semantic-error-600"
               onClick={() => onMessageDelete(message, index)}
             >
               <svg xmlns="http://www.w3.org/2000/svg">
@@ -240,10 +226,14 @@ const Message = ({ message, user, index, selected, head, loading, onMessageDelet
               span({ node, className, children, ...props }) {
                 if (className?.split(" ").includes("message-metadata")) {
                   return (
-                    <span className="message-metadata text-xs float-right ml-3 mt-2 inline-flex justify-between items-center gap-1">
+                    <MessageMeta
+                      isOwn={isOwn}
+                      message={message}
+                      loading={loading}
+                      className="text-xs float-right ml-3 mt-2 inline-flex justify-between items-center gap-1"
+                    >
                       <span>{format(sentAt, "HH:mm")}</span>
-                      <span>{renderMessageStatus()}</span>
-                    </span>
+                    </MessageMeta>
                   );
                 }
 

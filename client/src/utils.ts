@@ -76,7 +76,10 @@ export class LocalStorageHandler extends Storage {
 export type UserFriends = {friendUser: Friend}[];
 
 type LastChatMessage = {
-  lastMessage: MessageResponse | null
+  lastMessage: {
+    message: MessageResponse
+    loading?: boolean
+  } | null
 }
 
 export type DmUsers = ({

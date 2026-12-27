@@ -5,7 +5,7 @@ import { cn, SelectedChatContext } from "../../../utils";
 import { createMessage } from "../../../actions";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { ContextMenu, MenuItem } from "../../ContextMenu/ContextMenu";
-import { chatMessagesQueryOptions, loggedUserQueryOptions } from "../../../query-options";
+import { chatMessagesQueryOptions, chatQueryOptions, loggedUserQueryOptions } from "../../../query-options";
 
 const MessageInput = () => {
   const {selectedChat} = useContext(SelectedChatContext);
@@ -26,7 +26,8 @@ const MessageInput = () => {
   const attachMenu = useRef<HTMLDialogElement>(null);
 
   const isUser = kind === "user";
-  const chatQueryKey = chatMessagesQueryOptions(kind, isUser ? chat.user.name : chat!.group.id).queryKey;
+  const chatId = isUser ? chat.user.name : chat!.group.id;
+  const chatQueryKey = chatMessagesQueryOptions(kind, chatId).queryKey;
 
   const { mutateAsync: sendMessage } = useMutation({
     mutationFn: ({content, chat, attachment}: {content: string, chat: {name: string} | {id: string}, attachment: File | null}) => createMessage(content, chat, attachment),
@@ -36,29 +37,50 @@ const MessageInput = () => {
       setText("");
       setAttachment(null);
 
+      if (!user) return;
+
+      const temporaryNewMessage = { 
+        message: {
+          id: tempId,
+          sender: {
+            name: user.name,
+            profile_name: user.profile_name
+          },
+          sentAt: new Date().toISOString(),
+          editedAt: null,
+          deletedAt: null,
+          content,
+          attachedFile: attachment ? {
+            fileName: attachment.name,
+            sizeBytes: attachment.size
+          } : null
+        },
+        loading: true
+      }
+
       queryClient.setQueryData(
         chatQueryKey,
         prevChatMessages => {
-          if (!prevChatMessages || !user) return;
+          if (!prevChatMessages) return;
 
-          return [...prevChatMessages, { 
-            message: {
-              id: tempId,
-              sender: {
-                name: user.name,
-                profile_name: user.profile_name
-              },
-              sentAt: new Date().toISOString(),
-              editedAt: null,
-              deletedAt: null,
-              content,
-              attachedFile: attachment ? {
-                fileName: attachment.name,
-                sizeBytes: attachment.size
-              } : null
-            },
-            loading: true
-          }];
+          return [...prevChatMessages, temporaryNewMessage];
+        }
+      )
+
+      queryClient.setQueryData(
+        chatQueryOptions(kind).queryKey,
+        prevChats => {
+          if (!prevChats) return;
+    
+          const chatIndex = prevChats.findIndex(chat => "user" in chat ? chat.user.name === chatId : chat.group.id === chatId);
+    
+          if (chatIndex === -1) return;
+    
+          const newChat = {...prevChats[chatIndex]};
+    
+          Object.assign(newChat, {lastMessage: temporaryNewMessage});
+    
+          return prevChats.with(chatIndex, newChat as any);
         }
       )
 
@@ -77,11 +99,28 @@ const MessageInput = () => {
           return i === -1 ? prevChatMessages : prevChatMessages.toSpliced(i, 1);
         }
       )
+
+      queryClient.setQueryData(
+        chatQueryOptions(kind).queryKey,
+        prevChats => {
+          if (!prevChats) return;
+    
+          const chatIndex = prevChats.findIndex(chat => "user" in chat ? chat.user.name === chatId : chat.group.id === chatId);
+    
+          if (chatIndex === -1) return;
+    
+          const newChat = {...prevChats[chatIndex]};
+    
+          newChat.lastMessage = null;
+    
+          return prevChats.with(chatIndex, newChat as any);
+        }
+      )
     },
     onSuccess: (data, v, tempId) => {
       if (!tempId) return;
 
-      return queryClient.setQueryData(
+      queryClient.setQueryData(
         chatQueryKey,
         prevChatMessages => {
           if (!prevChatMessages) return;
@@ -89,6 +128,23 @@ const MessageInput = () => {
           const i = prevChatMessages.findLastIndex(({message}) => message.id === tempId);
 
           return i === -1 ? prevChatMessages : prevChatMessages.with(i, data);
+        }
+      )
+
+      queryClient.setQueryData(
+        chatQueryOptions(kind).queryKey,
+        prevChats => {
+          if (!prevChats) return;
+    
+          const chatIndex = prevChats.findIndex(chat => "user" in chat ? chat.user.name === chatId : chat.group.id === chatId);
+    
+          if (chatIndex === -1) return;
+    
+          const newChat = {...prevChats[chatIndex]};
+    
+          Object.assign(newChat, {lastMessage: data});
+    
+          return prevChats.with(chatIndex, newChat as any);
         }
       )
     }

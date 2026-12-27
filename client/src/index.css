@@ -13,24 +13,25 @@
   --color-primary-800: oklch(83% .13 var(--hue));
   --color-primary-900: oklch(85% .12 var(--hue));
 
-  --color-semantic-ok-400: oklch(85% .40 140);
-  --color-semantic-ok-500: oklch(80% .40 140);
-  --color-semantic-ok-600: oklch(70% .40 140);
+  --color-semantic-ok-400: oklch(85% .18 140);
+  --color-semantic-ok-500: oklch(80% .20 140);
+  --color-semantic-ok-600: oklch(70% .18 140);
 
-  --color-semantic-alert-400: oklch(85% .40 100);
-  --color-semantic-alert-500: oklch(80% .40 100);
-  --color-semantic-alert-600: oklch(70% .40 100);
+  --color-semantic-alert-400: oklch(85% .18 100);
+  --color-semantic-alert-500: oklch(80% .20 100);
+  --color-semantic-alert-600: oklch(70% .18 100);
 
-  --color-semantic-error-100: oklch(90% .10 25);
-  --color-semantic-error-200: oklch(82% .13 25);
-  --color-semantic-error-300: oklch(76% .17 25);
-  --color-semantic-error-400: oklch(69% .20 25);
-  --color-semantic-error-500: oklch(60% .22 25);
-  --color-semantic-error-600: oklch(50% .20 25);
-  --color-semantic-error-700: oklch(38% .17 25);
-  --color-semantic-error-800: oklch(28% .13 25);
-  --color-semantic-error-900: oklch(18% .10 25);
+  --color-semantic-error-100: oklch(90% .08 25);
+  --color-semantic-error-200: oklch(82% .11 25);
+  --color-semantic-error-300: oklch(76% .13 25);
+  --color-semantic-error-400: oklch(69% .15 25);
+  --color-semantic-error-500: oklch(60% .17 25);
+  --color-semantic-error-600: oklch(50% .15 25);
+  --color-semantic-error-700: oklch(38% .13 25);
+  --color-semantic-error-800: oklch(28% .11 25);
+  --color-semantic-error-900: oklch(18% .08 25);
 
+  --color-dark-100: oklch(43% .002 var(--hue));
   --color-dark-200: oklch(38% .003 var(--hue));
   --color-dark-300: oklch(32% .005 var(--hue));
   --color-dark-400: oklch(26% .007 var(--hue));
@@ -38,10 +39,11 @@
   --color-dark-600: oklch(18% .006 var(--hue));
   --color-dark-900: oklch(14% .002 var(--hue));
 
-  --color-light-400: oklch(94% .011 var(--hue));
+  --color-light-400: oklch(94% .010 var(--hue));
   --color-light-500: oklch(86% .012 var(--hue));
-  --color-light-600: oklch(82% .011 var(--hue));
-  --color-light-900: oklch(50% .006 var(--hue));
+  --color-light-600: oklch(82% .010 var(--hue));
+  --color-light-800: oklch(56% .009 var(--hue));
+  --color-light-900: oklch(50% .005 var(--hue));
 }
 
 @font-face {

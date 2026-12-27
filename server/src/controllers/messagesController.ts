@@ -87,13 +87,15 @@ export const getInteractedUsers: RequestHandler = async (req, res, next) => {
     const {sender: {id: senderId, ...sender}, ...message} = interaction.message;
     const {recieverUser: {id: recieverId, ...reciever}} = interaction;
 
+    const finalMessage = {message: {sender, ...message}};
+
     if (recieverId === user.id && !interactedUserMapping.has(senderId)) {
       interactedUserMapping.add(senderId);
 
       interactedUsers.push({
         user: sender,
         status: connectedUsers.has(senderId) ? "online" : "offline",
-        lastMessage: message
+        lastMessage: finalMessage
       });
 
       continue;
@@ -105,7 +107,7 @@ export const getInteractedUsers: RequestHandler = async (req, res, next) => {
       interactedUsers.push({
         user: reciever,
         status: connectedUsers.has(recieverId) ? "online" : "offline",
-        lastMessage: message
+        lastMessage: finalMessage
       });
 
       continue;
@@ -120,7 +122,7 @@ export const getInteractedUsers: RequestHandler = async (req, res, next) => {
     if (messagesToUser.length !== 0) {
       const {sender: {id, ...sender}, ...message} = messagesToUser[0]!.message;
 
-      lastMessage = {sender, ...message};
+      lastMessage = {message: {sender, ...message}};
     }
 
     if (!interactedUserMapping.has(userFriend.friendUser.id)) {

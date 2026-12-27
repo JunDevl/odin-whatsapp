@@ -142,9 +142,9 @@ io.on("connection", socket => {
       })
     })
 
-    const handleMessageSocketPropagation = async (eventName: string, message: Record<string, any>, recieverIdentification: string, recieverKind: EntityKind, ack: AckFunction) => {
+    const handleMessageSocketPropagation = async (eventName: string, messageData: Record<string, any> | Record<string, any>[], recieverIdentification: string, recieverKind: EntityKind, ack: AckFunction) => {
       const eventEmitPayload = [
-        message, 
+        messageData, 
         { [recieverKind === "user" ? "name" : "id"]: recieverIdentification }
       ]
 
@@ -173,7 +173,7 @@ io.on("connection", socket => {
         if (connectedReciever) io.to(connectedReciever.id).emit(eventName, ...eventEmitPayload);
       }
 
-      ack({ data: message });
+      ack({ data: messageData });
     }
 
     socket.on("createMessage", async (content: string, reciever: Reciever, file: {fileName: string, sizeBytes: number} | null, attachment: Buffer | null, ack: AckFunction) => {
