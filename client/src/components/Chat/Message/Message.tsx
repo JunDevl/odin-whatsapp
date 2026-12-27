@@ -10,12 +10,14 @@ import Markdown from "react-markdown";
 import type { Root, Element } from "hast";
 import remarkGfm from 'remark-gfm';
 import MessageMeta from "./MessageStatus/MessageMeta";
+import type { EntityKind } from "@packages/utils";
 
 type Props = {
   message: MessageResponse
   user: LoggedUserResponse
   index: number
   selected: boolean
+  kind: EntityKind
   head?: boolean
   loading?: boolean
   onMessageDelete: (message: MessageResponse, index: number) => void
@@ -23,7 +25,7 @@ type Props = {
   onSelect?: (id: string, selected: boolean) => void
 }
 
-const Message = ({ message, user, index, selected, head, loading, onMessageDelete, onMessageEdit, onSelect }: Props) => {
+const Message = ({ message, user, index, selected, kind, head, loading, onMessageDelete, onMessageEdit, onSelect }: Props) => {
   const selectArrowIcon = useRef<SVGSVGElement>(null);
   const messageContextMenu = useRef<HTMLDialogElement>(null);
 
@@ -186,7 +188,11 @@ const Message = ({ message, user, index, selected, head, loading, onMessageDelet
             </svg>
           </MenuItem>
         </ContextMenu>
-
+        {kind === "group" && head && !isOwn &&
+          <div className="sender text-xs text-light-600">
+            {message.sender.profile_name}
+          </div>
+        }
         {attachedFile && 
           <div 
             className={cn(

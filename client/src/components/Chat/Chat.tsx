@@ -182,6 +182,7 @@ const MessageList = ({messagesList, selectedMessagesIdState}: MessageListProps) 
           message={message} 
           index={i}
           selected={selectedMessagesId.has(message.id)}
+          kind={kind}
           head={previousMessage ? hasHeader || previousMessage.message.sender.name !== message.sender.name : true}
           loading={loading}
           onMessageDelete={handleSingleMessageDelete}
