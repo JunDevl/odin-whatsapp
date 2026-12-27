@@ -3,48 +3,84 @@
 @theme {
   --hue: 160;
 
-  --color-primary-100: oklch(37% .32 var(--hue));
-  --color-primary-200: oklch(44% .29 var(--hue));
-  --color-primary-300: oklch(51% .26 var(--hue));
-  --color-primary-400: oklch(57% .23 var(--hue));
-  --color-primary-500: oklch(65% .20 var(--hue));
-  --color-primary-600: oklch(71% .18 var(--hue));
-  --color-primary-700: oklch(78% .15 var(--hue));
-  --color-primary-800: oklch(83% .12 var(--hue));
-  --color-primary-900: oklch(85% .08 var(--hue));
+  --color-primary-100: oklch(37% .12 var(--hue));
+  --color-primary-200: oklch(44% .13 var(--hue));
+  --color-primary-300: oklch(51% .14 var(--hue));
+  --color-primary-400: oklch(57% .15 var(--hue));
+  --color-primary-500: oklch(65% .16 var(--hue));
+  --color-primary-600: oklch(71% .15 var(--hue));
+  --color-primary-700: oklch(78% .14 var(--hue));
+  --color-primary-800: oklch(83% .13 var(--hue));
+  --color-primary-900: oklch(85% .12 var(--hue));
 
-  --color-semantic-ok-400: oklch(85% .4 140);
-  --color-semantic-ok-500: oklch(80% .4 140);
-  --color-semantic-ok-600: oklch(70% .4 140);
+  --color-semantic-ok-400: oklch(85% .40 140);
+  --color-semantic-ok-500: oklch(80% .40 140);
+  --color-semantic-ok-600: oklch(70% .40 140);
 
-  --color-semantic-alert-400: oklch(85% .4 100);
-  --color-semantic-alert-500: oklch(80% .4 100);
-  --color-semantic-alert-600: oklch(70% .4 100);
+  --color-semantic-alert-400: oklch(85% .40 100);
+  --color-semantic-alert-500: oklch(80% .40 100);
+  --color-semantic-alert-600: oklch(70% .40 100);
 
-  --color-semantic-error-100: oklch(90% .15 25);
-  --color-semantic-error-200: oklch(82% .19 25);
-  --color-semantic-error-300: oklch(76% .21 25);
-  --color-semantic-error-400: oklch(69% .23 25);
-  --color-semantic-error-500: oklch(60% .25 25);
-  --color-semantic-error-600: oklch(50% .27 25);
-  --color-semantic-error-700: oklch(38% .29 25);
-  --color-semantic-error-800: oklch(28% .31 25);
-  --color-semantic-error-800: oklch(18% .35 25);
+  --color-semantic-error-100: oklch(90% .10 25);
+  --color-semantic-error-200: oklch(82% .13 25);
+  --color-semantic-error-300: oklch(76% .17 25);
+  --color-semantic-error-400: oklch(69% .20 25);
+  --color-semantic-error-500: oklch(60% .22 25);
+  --color-semantic-error-600: oklch(50% .20 25);
+  --color-semantic-error-700: oklch(38% .17 25);
+  --color-semantic-error-800: oklch(28% .13 25);
+  --color-semantic-error-900: oklch(18% .10 25);
 
-  --color-dark-200: oklch(38% .011 var(--hue));
-  --color-dark-300: oklch(32% .010 var(--hue));
-  --color-dark-400: oklch(26% .008 var(--hue));
-  --color-dark-500: oklch(22% .006 var(--hue));
-  --color-dark-600: oklch(18% .004 var(--hue));
+  --color-dark-200: oklch(38% .003 var(--hue));
+  --color-dark-300: oklch(32% .005 var(--hue));
+  --color-dark-400: oklch(26% .007 var(--hue));
+  --color-dark-500: oklch(22% .008 var(--hue));
+  --color-dark-600: oklch(18% .006 var(--hue));
   --color-dark-900: oklch(14% .002 var(--hue));
 
-  --color-light-400: oklch(94% .016 var(--hue));
+  --color-light-400: oklch(94% .011 var(--hue));
   --color-light-500: oklch(86% .012 var(--hue));
-  --color-light-600: oklch(82% .006 var(--hue));
-  --color-light-900: oklch(50% .002 var(--hue));
+  --color-light-600: oklch(82% .011 var(--hue));
+  --color-light-900: oklch(50% .006 var(--hue));
+}
+
+@font-face {
+  font-family: 'Roboto-Var';
+  src: url('/fonts/Roboto-Italic-VariableFont_wdth,wght.woff2') format('woff2')
+    /*,
+    url('/fonts/Roboto-Italic.woff') format('woff')*/
+  ;
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Roboto-Var';
+  src: url('/fonts/Roboto-VariableFont_wdth,wght.woff2') format('woff2')
+    /*,
+    url('/fonts/Roboto-Regular.woff') format('woff')*/
+  ;
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Cascadia Code';
+  src: url('/fonts/CascadiaCode-VariableFont_wght.woff2') format('woff2')
+    /*,
+    url('/fonts/CascadiaCode-Regular.woff') format('woff')*/
+  ;
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
 }
 
 :root {
+  /* --color-light-500: #cbd3ce;
+  --color-primary-400: #009c42; */
+
   /* --color-primary-100: oklch(37% .32 160);
   --color-primary-200: oklch(44% .29 160);
   --color-primary-300: oklch(51% .26 160);
@@ -67,9 +103,8 @@
   --shadow:
     rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+  --sans: 'Roboto-Var', system-ui, 'Segoe UI', sans-serif;
+  --mono: 'Cascadia Code', ui-monospace, Consolas, monospace;
 
   font: 18px var(--sans);
   letter-spacing: 0.18px;
@@ -88,7 +123,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    color: var(--color-light-500);
+    color: var(--color-light-400);
     background-color: var(--color-dark-500);
     --code-bg: #1f2028;
     --accent: #c084fc;
@@ -147,15 +182,9 @@ input:focus {
   outline: none;
 }
 
-/* code {
+code {
   font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
-  font-size: 0.9rem;
-  line-height: 135%;
-  padding: 4px 8px;
-} */
+}
 
 button {
   cursor: pointer;
@@ -170,6 +199,7 @@ button {
 
 .search {
   display: flex;
+  justify-content: space-between;
   padding: 0.1rem;
   border-radius: 100vw;
   box-sizing: content-box;

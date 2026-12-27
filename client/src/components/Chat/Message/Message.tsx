@@ -32,7 +32,7 @@ const Message = ({ message, user, index, selected, head, loading, onMessageDelet
   const editMessageModal = useRef<HTMLDialogElement>(null);
   const messageInfoModal = useRef<HTMLDialogElement>(null);
 
-  const [hovering, setHovering] = useState<"row" | "message" | null>(null);
+  const [hovering, setHovering] = useState(false);
   const [menuActive, setMenuActive] = useState(false);
 
   const {id, content, sentAt, editedAt, sender, deletedAt, attachedFile} = message;
@@ -43,11 +43,10 @@ const Message = ({ message, user, index, selected, head, loading, onMessageDelet
     <input 
       type="checkbox" 
       name="select" 
-      className="select-message" 
+      className={cn("select-message", !selected && "[.message:not(:hover)>&]:invisible")}
       id={`select-button${index}`}
       checked={selected}
       onChange={e => onSelect?.(message.id, e.target.checked)}
-      hidden={hovering !== "row" && !selected}
     />;
 
   const handleFileDownload = async () => {
@@ -90,13 +89,13 @@ const Message = ({ message, user, index, selected, head, loading, onMessageDelet
         deletedAt && "deleted", 
         isOwn ? "justify-end" : "justify-start"
       )}
-      onMouseEnter={() => setHovering("row")}
-      onMouseLeave={() => setHovering(null)}
+      onMouseEnter={() => setHovering(true)}
+      onMouseLeave={() => setHovering(false)}
       onClick={e => {
         if (!isOwn && !selectCheckbox) return;
         if ((e.target as HTMLElement).closest("input, button, [popover], dialog")) return;
 
-        if (e.shiftKey && hovering === "row") onSelect?.(message.id, !selected);
+        if (e.shiftKey && hovering) onSelect?.(message.id, !selected);
       }}
       ref={messageElement}
     >
@@ -107,38 +106,58 @@ const Message = ({ message, user, index, selected, head, loading, onMessageDelet
         <button type="reset" onClick={() => {messageInfoModal.current!.close()}}>Quit</button>
       </dialog>
       <dialog className="modal edit-message" ref={editMessageModal} id={`edit-message-${index}`}>
-        <form onSubmit={async e => {
-          e.preventDefault();
+        <form 
+          onSubmit={async e => {
+            e.preventDefault();
 
-          const newContent = String(new FormData(e.target as HTMLFormElement).get("content"));
+            const newContent = String(new FormData(e.target as HTMLFormElement).get("content"));
 
-          await onMessageEdit(message, index, newContent);
+            await onMessageEdit(message, index, newContent);
 
-          editMessageModal.current!.close();
-        }}>
-          <input type="text" name="content" id="content" defaultValue={content} />
-          <button type="submit" className="highlight">Edit</button>
-          <button type="reset" onClick={() => {editMessageModal.current!.close()}}>Cancel</button>
+            editMessageModal.current!.close();
+          }}
+          className="flex flex-col"
+        >
+          <textarea 
+            className="text-input-content field-sizing-content wrap-anywhere pl-2"
+            name="content" 
+            id="content" 
+            defaultValue={content}
+            placeholder="Edit your message"
+            required
+          />
+          <div className="buttons">
+            <button 
+              type="submit" 
+              className="highlight"
+            >
+              Edit
+            </button>
+            <button 
+              type="reset" 
+              onClick={() => {editMessageModal.current!.close()}}
+            >
+              Cancel
+            </button>
+          </div>
         </form>
       </dialog>
       {isOwn && selectCheckbox}
       <article 
         className={cn(
-          "message-info py-1 px-2 text-start wrap-anywhere relative box-border inline-block text-gray-100 rounded-xl max-w-[60%] whitespace-pre-wrap", 
-          isOwn ? "bg-primary-400" : "bg-dark-200",
+          "message-info py-1 px-2 text-start wrap-anywhere relative box-border inline-block text-gray-100 rounded-xl max-w-[60%] border-t shadow-md/30", 
+          isOwn ? "border-t-primary-500 bg-primary-300" : "border-t-dark-200 bg-dark-300",
           head && `${isOwn ? "rounded-tr-none" : "rounded-tl-none"}`,
           deletedAt && "text-semantic-error-600"
         )} 
         title={`${sender.name}, ${format(sentAt, "P HH:mm:ss")}`}
-        onMouseEnter={() => setHovering("message")}
-        onMouseLeave={(e) => (e.relatedTarget as HTMLElement).matches("li.message") ? setHovering("row") : setHovering(null)}
       >
         <button 
           popoverTarget={`${id}-message-menu`}
           className={cn(
-            "message-menu-arrow absolute right-0 top-0 rounded-full select-none size-8 bg-radial from-35% flex justify-center items-center", 
-            isOwn ? "from-primary-400" : "from-dark-200",
-            (!menuActive && !hovering) && "invisible"
+            "message-menu-arrow absolute right-0 top-0 rounded-full select-none size-8 bg-radial from-35% flex justify-center items-center ", 
+            isOwn ? "from-primary-300" : "from-dark-300",
+            (!menuActive) && "invisible [.message:hover>article>&]:visible"
           )}
         >
           <svg className="arrow-icon size-full" xmlns="http://www.w3.org/2000/svg" ref={selectArrowIcon}>
@@ -186,7 +205,7 @@ const Message = ({ message, user, index, selected, head, loading, onMessageDelet
           <div 
             className={cn(
               "p-4 rounded-md cursor-pointer",
-              isOwn ? "bg-primary-300" : "bg-dark-300"
+              isOwn ? "bg-primary-200" : "bg-dark-400"
             )}
             onClick={handleFileDownload}
           >

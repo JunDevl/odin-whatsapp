@@ -40,16 +40,10 @@ const addMessageToChat = (newMessage: { message: MessageResponse }, reciever: Re
     }
   }
 
+  // i do this so the last message can get fetched... Too lazy to implement something better.
   const dms: DmUsers = queryClient.getQueryData(chatQueryOptions("user").queryKey)!;
 
   if (!dms.find(({user}) => user.name === message.sender.name)) {
-    // queryClient.setQueryData(
-    //   ["user", "dms"],
-    //   (prevUsers: DmUsers) => {
-    //     const newDmUsers = [message.sender, ...prevUsers];
-    //   }
-    // )
-
     queryClient.fetchQuery(chatQueryOptions("user") as any);
   }
 
@@ -69,6 +63,13 @@ const updateChatMessage = (updatedMessage: { message: MessageResponse }, recieve
   const isRecieverGroup = "id" in reciever;
   const {message} = updatedMessage;
   const kind = !isRecieverGroup ? "user" : "group";
+
+  // i do this so the last message can get fetched... Too lazy to implement something better.
+  const dms: DmUsers = queryClient.getQueryData(chatQueryOptions("user").queryKey)!;
+
+  if (!dms.find(({user}) => user.name === message.sender.name)) {
+    queryClient.fetchQuery(chatQueryOptions("user") as any);
+  }
 
   return queryClient.setQueryData(
     chatMessagesQueryOptions(kind, !isRecieverGroup ? message.sender.name : reciever.id).queryKey,

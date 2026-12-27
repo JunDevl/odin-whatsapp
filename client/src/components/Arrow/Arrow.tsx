@@ -1,3 +1,5 @@
+import "./arrow.css";
+
 import type { ComponentProps } from "react";
 import { cn } from "../../utils";
 

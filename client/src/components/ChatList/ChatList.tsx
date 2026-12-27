@@ -132,7 +132,7 @@ const ChatListContainer = ({ kind }: ChatListContainerProps) => {
   return (
     <nav 
       id={`${kind}s-sidebar`} 
-      className="flex flex-col z-20"
+      className="flex flex-col z-20 w-120"
     >
       <NewChatModal kind={kind} ref={newChatModal}/>
       <button 

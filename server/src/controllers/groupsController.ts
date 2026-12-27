@@ -4,6 +4,7 @@ import { handleError, PromiseError } from "../../lib/utils.ts";
 import prisma from "../../lib/prisma.ts";
 import type { User } from "../../generated/prisma/client.ts";
 import { connectedUsers } from "../index.ts";
+import { MESSAGE_INCLUDE } from "./shared.ts";
 
 export const getGroup: RequestHandler = async (req, res, next) => {
   const groupId = String(req.params.groupId);
@@ -169,7 +170,24 @@ export const getUserGroups: RequestHandler = async (req, res, next) => {
     select: { 
       groups: { 
         select: { 
-          group: true
+          group: {
+            include: {
+              messagesToGroup: {
+                select: { 
+                  message: {
+                    omit: { senderId: true },
+                    include: MESSAGE_INCLUDE
+                  }
+                },
+                orderBy: {
+                  message: {
+                    sentAt: "desc"
+                  }
+                },
+                take: 1
+              }
+            }
+          }
         }
       }
     }
@@ -177,9 +195,21 @@ export const getUserGroups: RequestHandler = async (req, res, next) => {
 
   if (userGroupsData instanceof PromiseError) return res.status(400).send(userGroupsData.error);
 
-  if (!userGroupsData) return res.json([]);
+  const groups: any[] = [];
 
-  return res.json(userGroupsData.groups);
+  if (!userGroupsData) return res.json(groups);
+
+  for (const groupItem of userGroupsData.groups) {
+    const {messagesToGroup, ...group} = groupItem.group;
+    const lastMessage = messagesToGroup.length !== 0 ? messagesToGroup[0]!.message : null;
+
+    groups.push({
+      group,
+      lastMessage
+    })
+  }
+
+  return res.json(groups);
 }
 
 export const getGroupMembers: RequestHandler = async (req, res, next) => {

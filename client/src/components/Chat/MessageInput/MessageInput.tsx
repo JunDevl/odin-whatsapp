@@ -193,9 +193,9 @@ const MessageInput = () => {
               </ContextMenu>
             </div>
             <textarea 
-              className="pl-2 min-w-0 flex-1 field-sizing-content focus:outline-0 self-center wrap-anywhere"
+              className="text-input-content pl-2 min-w-0 flex-1 field-sizing-content focus:outline-0 self-center wrap-anywhere"
               name="content" 
-              id="content" 
+              id="input-content"
               ref={input}
               value={text}
               required={!attachment}
