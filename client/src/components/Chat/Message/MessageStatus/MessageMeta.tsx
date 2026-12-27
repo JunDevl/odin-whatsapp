@@ -28,7 +28,7 @@ const MessageMeta = ({isOwn, message, loading, children, ...props}: Props) => {
   }
 
   return (
-    <span {...props} className={cn(className, "message-metadata")}>
+    <span {...rest} className={cn(className, "message-metadata")}>
       {children}
       <span>{renderMessageStatus()}</span>
     </span>
