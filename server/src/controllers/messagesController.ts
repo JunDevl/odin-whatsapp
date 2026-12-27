@@ -5,7 +5,7 @@ import prisma from "../../lib/prisma.ts";
 import type { User } from "../../generated/prisma/client.ts";
 import supabase from "../../lib/supabase.ts";
 import { connectedUsers } from "../index.ts";
-import { MESSAGE_INCLUDE } from "./shared.ts";
+import { MESSAGE_INCLUDE, SEEN_BY_SELECT } from "./shared.ts";
 
 export const getInteractedUsers: RequestHandler = async (req, res, next) => {
   const user = req.user as User;
@@ -29,7 +29,8 @@ export const getInteractedUsers: RequestHandler = async (req, res, next) => {
                 profile_name: true
             }
         },
-        attachedFile: true
+        attachedFile: true,
+        seenBy: { select: SEEN_BY_SELECT }
       }
     }
   }

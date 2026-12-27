@@ -1,6 +1,7 @@
 import "./messageinput.css"
 
-import { useContext, useRef, useState, type InputEvent, type KeyboardEvent, type SubmitEvent } from "react";
+import { useContext, useRef, useState } from "react";
+import type { InputEvent, KeyboardEvent, SubmitEvent } from "react";
 import { cn, SelectedChatContext } from "../../../utils";
 import { createMessage } from "../../../actions";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
@@ -53,7 +54,8 @@ const MessageInput = () => {
           attachedFile: attachment ? {
             fileName: attachment.name,
             sizeBytes: attachment.size
-          } : null
+          } : null,
+          seenBy: []
         },
         loading: true
       }

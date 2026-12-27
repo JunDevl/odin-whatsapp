@@ -1,6 +1,6 @@
 // TYPESCRIPT UTILS
 import type { EntityKind, Status } from "@packages/utils";
-import type { User, Group, MemberOfGroup, Message, File as IFile } from "@types";
+import type { User, Group, MemberOfGroup, Message, MessageSeenByUser, File as IFile } from "@types";
 import type { Dispatch } from "react";
 
 export type LoggedUserResponse = Omit<User, "id" | "password_hash">;
@@ -21,6 +21,10 @@ export type MessageResponse = Omit<Message, "sentAt" | "editedAt" | "deletedAt" 
   editedAt: string | null,
   deletedAt: string | null,
   attachedFile: Omit<IFile, "messageId"> | null
+  seenBy: (Omit<MessageSeenByUser, "messageId" | "recieverUserId" | "sentAt"> & {
+    seenAt: string
+    recieverUser: Friend
+  })[]
 }
 
 // export type ChatType<T> = T extends Friend ? {
@@ -42,11 +46,9 @@ export type UserChatMessages = {
 import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 
-export const cn = (...inputs: ClassValue[]): string => {
-  return twMerge(clsx(inputs));
-};
+export const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
 
-export type ChatLimit = "silenced" | null
+export type ChatLimit = "silenced" | null;
 
 type LocalStorageData = {
   chatLimit?: {

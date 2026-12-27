@@ -152,6 +152,9 @@ const ChatItem = ({ kind, selected, chat, className, ...props }: Props) => {
       <div className="last-message flex items-center flex-1 text-light-800 ml-2 text-ellipsis">
         {renderLastMessage()}
       </div>
+      <div className="unread-messages rounded-full size-4">
+        {/* TODO: get sum of unread messages */}
+      </div>
       <button
         popoverTarget={`${id}-chat-menu`}
         className={cn("chat-menu-arrow rounded-full select-none size-9.5 flex justify-center items-center hover:bg-dark-200", (!menuActive) && "[.chat-item:not(:hover)>&]:invisible")}
