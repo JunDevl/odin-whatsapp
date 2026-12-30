@@ -77,21 +77,22 @@ export class LocalStorageHandler extends Storage {
 
 export type UserFriends = {friendUser: Friend}[];
 
-type LastChatMessage = {
+type ChatMeta = {
   lastMessage: {
     message: MessageResponse
     loading?: boolean
-  } | null
+  } | null,
+  unreadMessages: number
 }
 
 export type DmUsers = ({
   user: Friend, 
   status: Status
-} & LastChatMessage)[];
+} & ChatMeta)[];
 
 export type UserGroups = ({
   group: GroupResponse
-} & LastChatMessage)[];
+} & ChatMeta)[];
 
 export type ExactEntityKind<T extends Record<EntityKind, unknown> & Record<Exclude<keyof T, EntityKind>, never>> = T;
 

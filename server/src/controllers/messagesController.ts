@@ -6,141 +6,29 @@ import type { User } from "../../generated/prisma/client.ts";
 import supabase from "../../lib/supabase.ts";
 import { connectedUsers } from "../index.ts";
 import { MESSAGE_INCLUDE, SEEN_BY_SELECT } from "./shared.ts";
+import { getUserChats } from "../../generated/prisma/sql/getUserChats.ts";
 
 export const getInteractedUsers: RequestHandler = async (req, res, next) => {
   const user = req.user as User;
 
-  const MESSAGE_INTERACTION_FILTER = {
-    OR: [
-      { recieverUserId: user.id },
-      { message: { senderId: user.id } }
-    ]
+  const chats = await prisma.$queryRawTyped(getUserChats(user.id));
+
+  if (chats instanceof PromiseError) return res.sendStatus(400);
+
+  const resultChat: Record<string, any>[] = [];
+
+  for (const chat of chats) {
+    const {user: {id, ...user}, last_message, unread_messages} = chat as any;
+
+    resultChat.push({
+      user,
+      status: connectedUsers.has(id) ? "online" : "offline",
+      lastMessage: last_message,
+      unreadMessages: unread_messages
+    });
   }
 
-  const MESSAGE_INTERACTION_SELECT = {
-    recieverUser: { omit: { email: true, password_hash: true } },
-    message: {
-      omit: { senderId: true },
-      include: {
-        sender: {
-            select: {
-                id: true,
-                name: true,
-                profile_name: true
-            }
-        },
-        attachedFile: true,
-        seenBy: { select: SEEN_BY_SELECT }
-      }
-    }
-  }
-
-  const userInteractions = await handleError(prisma.messageToUser.findMany({
-    distinct: "recieverUserId",
-    where: MESSAGE_INTERACTION_FILTER,
-    select: MESSAGE_INTERACTION_SELECT,
-    orderBy: {
-      message: {
-        sentAt: "desc"
-      }
-    },
-    take: 1
-  }));
-
-  if (userInteractions instanceof PromiseError) return res.sendStatus(404);
-
-  const userFriendsData = await handleError(prisma.user.findUnique({
-    where: { id: user.id },
-    select: {
-      originUserFriend: { 
-        select: { 
-          friendUser: { 
-            omit: { 
-              email: true, 
-              password_hash: true 
-            },
-            include: {
-              messagesToUser: {
-                where: MESSAGE_INTERACTION_FILTER,
-                select: MESSAGE_INTERACTION_SELECT,
-                orderBy: {
-                  message: {
-                    sentAt: "desc"
-                  }
-                },
-                take: 1
-              }
-            }
-          }
-        } 
-      }
-    }
-  }))
-
-  if (userFriendsData instanceof PromiseError) return res.status(400).send(userFriendsData.error);
-
-  const userFriends = userFriendsData ? userFriendsData.originUserFriend : [];
-
-  const interactedUserMapping: Set<string> = new Set();
-  const interactedUsers: Record<string, any>[] = [];
-
-  for (const interaction of userInteractions) {
-    const {sender: {id: senderId, ...sender}, ...message} = interaction.message;
-    const {recieverUser: {id: recieverId, ...reciever}} = interaction;
-
-    const finalMessage = {message: {sender, ...message}};
-
-    if (recieverId === user.id && !interactedUserMapping.has(senderId)) {
-      interactedUserMapping.add(senderId);
-
-      interactedUsers.push({
-        user: sender,
-        status: connectedUsers.has(senderId) ? "online" : "offline",
-        lastMessage: finalMessage
-      });
-
-      continue;
-    }
-
-    if (senderId === user.id && !interactedUserMapping.has(recieverId)) {
-      interactedUserMapping.add(recieverId);
-
-      interactedUsers.push({
-        user: reciever,
-        status: connectedUsers.has(recieverId) ? "online" : "offline",
-        lastMessage: finalMessage
-      });
-
-      continue;
-    }
-  }
-
-  for (const userFriend of userFriends) {
-    const {friendUser: {id: friendUserId, messagesToUser, ...friendUser} } = userFriend;
-
-    let lastMessage = null;
-
-    if (messagesToUser.length !== 0) {
-      const {sender: {id, ...sender}, ...message} = messagesToUser[0]!.message;
-
-      lastMessage = {message: {sender, ...message}};
-    }
-
-    if (!interactedUserMapping.has(userFriend.friendUser.id)) {
-      interactedUserMapping.add(userFriend.friendUser.id);
-
-      interactedUsers.push({
-        user: {
-          name: userFriend.friendUser.name,
-          profile_name: userFriend.friendUser.profile_name
-        },
-        status: connectedUsers.has(userFriend.friendUser.id) ? "online" : "offline",
-        lastMessage
-      });
-    }
-  }
-
-  res.json(interactedUsers);
+  res.json(resultChat);
 }
 
 export const getTargetMessages: RequestHandler = async (req, res, next) => {

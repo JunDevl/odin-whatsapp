@@ -5,6 +5,7 @@ import prisma from "../../lib/prisma.ts";
 import type { User } from "../../generated/prisma/client.ts";
 import { connectedUsers } from "../index.ts";
 import { MESSAGE_INCLUDE } from "./shared.ts";
+import { getGroupChats } from "../../generated/prisma/sql/getGroupChats.ts";
 
 export const getGroup: RequestHandler = async (req, res, next) => {
   const groupId = String(req.params.groupId);
@@ -165,51 +166,11 @@ export const leaveGroup: (RequestHandler | ValidationChain[])[] = [
 export const getUserGroups: RequestHandler = async (req, res, next) => {
   const {id} = req.user as User;
 
-  const userGroupsData = await handleError(prisma.user.findUnique({
-    where: { id },
-    select: { 
-      groups: { 
-        select: { 
-          group: {
-            include: {
-              messagesToGroup: {
-                select: { 
-                  message: {
-                    omit: { senderId: true },
-                    include: MESSAGE_INCLUDE
-                  }
-                },
-                orderBy: {
-                  message: {
-                    sentAt: "desc"
-                  }
-                },
-                take: 1
-              }
-            }
-          }
-        }
-      }
-    }
-  }))
+  const groupChats = await handleError(prisma.$queryRawTyped(getGroupChats(id)))
 
-  if (userGroupsData instanceof PromiseError) return res.status(400).send(userGroupsData.error);
+  if (groupChats instanceof PromiseError) return res.status(400).send(groupChats.error);
 
-  const groups: any[] = [];
-
-  if (!userGroupsData) return res.json(groups);
-
-  for (const groupItem of userGroupsData.groups) {
-    const {messagesToGroup, ...group} = groupItem.group;
-    const lastMessage = messagesToGroup.length !== 0 ? {message: messagesToGroup[0]!.message} : null;
-
-    groups.push({
-      group,
-      lastMessage
-    })
-  }
-
-  return res.json(groups);
+  return res.json(groupChats);
 }
 
 export const getGroupMembers: RequestHandler = async (req, res, next) => {
